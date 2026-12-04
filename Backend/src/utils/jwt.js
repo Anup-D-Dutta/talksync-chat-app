@@ -1,5 +1,3 @@
-// src/utils/jwt.js
-
 import jwt from "jsonwebtoken";
 import { ENV } from "../config/env.js";
 
@@ -18,4 +16,3 @@ export const generateToken = (userId) => {
 export const verifyToken = (token) => {
     return jwt.verify(token, ENV.JWT_SECRET, { algorithms: ["HS256"] });
 };
-

@@ -5,7 +5,6 @@ import ApiError from "../../utils/ApiError.js";
 import { uploadAvatar } from "../../utils/uploadAvatar.js";
 
 export const getProfile = async (userId) => {
-
     const user = await repository.findById(userId);
 
     if (!user) {
@@ -13,7 +12,6 @@ export const getProfile = async (userId) => {
     }
 
     return user;
-
 };
 
 /**
@@ -21,7 +19,6 @@ export const getProfile = async (userId) => {
  * isFriend, requestSent (I sent one), requestReceived (they sent one).
  */
 export const searchUsers = async (keyword, currentUserId) => {
-
     // Limit search text length (prevents slow regex queries)
     keyword = String(keyword || "").slice(0, 50);
 
@@ -47,7 +44,6 @@ export const searchUsers = async (keyword, currentUserId) => {
     );
 
     return users.map(user => {
-
         const id = user._id.toString();
 
         return {
@@ -57,16 +53,13 @@ export const searchUsers = async (keyword, currentUserId) => {
             requestReceived: receivedFrom.has(id),
             requestId: receivedFrom.get(id) || null,
         };
-
     });
-
 };
 
 const MAX_PINS = 5;
 
 /** Pin / unpin a chat for this user. Returns the new list of pinned chat ids. */
 export const togglePin = async (userId, chatId) => {
-
     if (!isValidId(chatId)) {
         throw new ApiError(400, "Invalid chat id.");
     }
@@ -97,7 +90,6 @@ export const togglePin = async (userId, chatId) => {
 };
 
 export const updateProfile = async (userId, { name, bio } = {}) => {
-
     // Only name and bio can be changed here (never email, role, friends…)
     const data = {};
 
@@ -112,14 +104,12 @@ export const updateProfile = async (userId, { name, bio } = {}) => {
     }
 
     return repository.updateById(userId, data);
-
 };
 
 export const updateAvatar = async (
     userId,
     file
 ) => {
-
     if (!file) {
         throw new ApiError(400, "Avatar is required.");
     }
@@ -136,5 +126,4 @@ export const updateAvatar = async (
         userId,
         { avatar }
     );
-
 };

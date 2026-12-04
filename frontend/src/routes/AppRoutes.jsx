@@ -10,13 +10,9 @@ import NotFound from "../pages/NotFound";
 import PrivateRoute, { AdminRoute, PublicOnlyRoute } from "./PrivateRoute";
 
 const AppRoutes = () => {
-
     return (
-
         <BrowserRouter>
-
             <Routes>
-
                 <Route
                     path="/login"
                     element={<PublicOnlyRoute><Login /></PublicOnlyRoute>}
@@ -68,13 +64,9 @@ const AppRoutes = () => {
                     path="*"
                     element={<NotFound />}
                 />
-
             </Routes>
-
         </BrowserRouter>
-
     );
-
 };
 
 export default AppRoutes;

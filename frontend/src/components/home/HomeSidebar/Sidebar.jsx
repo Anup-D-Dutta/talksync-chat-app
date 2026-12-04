@@ -36,7 +36,6 @@ const Sidebar = ({
     statusCount = 0,
     variant = "rail",
 }) => {
-
     const navigate = useNavigate();
     const { user, logout } = useAuth();
 
@@ -84,13 +83,10 @@ const Sidebar = ({
 
     return (
         <aside className="hidden w-[72px] shrink-0 flex-col items-center justify-between bg-zinc-900 py-4 md:flex dark:bg-black">
-
             <div className="flex flex-col items-center gap-6">
-
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-indigo-500 to-violet-600 text-lg font-black text-white shadow-lg shadow-indigo-600/30">
                     T
                 </div>
-
                 <nav className="flex flex-col items-center gap-2">
                     {menu.map((item) => (
                         <SidebarItem
@@ -102,21 +98,16 @@ const Sidebar = ({
                         />
                     ))}
                 </nav>
-
             </div>
-
             <div className="flex flex-col items-center gap-2">
-
                 <RailButton title="Friend requests" onClick={onNotification} badge={notificationCount}>
                     <Bell size={20} />
                 </RailButton>
-
                 <ThemeToggle />
 
                 <RailButton title="Log out" onClick={handleLogout}>
                     <LogOut size={20} />
                 </RailButton>
-
                 <button
                     type="button"
                     title="Profile"
@@ -125,9 +116,7 @@ const Sidebar = ({
                 >
                     <Avatar src={user?.avatar?.url} name={user?.name} size={38} />
                 </button>
-
             </div>
-
         </aside>
     );
 };

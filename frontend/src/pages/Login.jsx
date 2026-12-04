@@ -8,7 +8,6 @@ import useAuth from "../hooks/useAuth";
 import AuthShell, { ErrorBox, Field, SubmitButton } from "../components/auth/AuthShell";
 
 const Login = () => {
-
     const navigate = useNavigate();
     const { login } = useAuth();
 
@@ -24,7 +23,6 @@ const Login = () => {
     const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
     const handleSubmit = async (e) => {
-
         e.preventDefault();
         setError("");
 
@@ -51,9 +49,7 @@ const Login = () => {
             footer={<>Don't have an account? <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">Create one</Link></>}
         >
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-
                 <ErrorBox>{error}</ErrorBox>
-
                 <Field
                     icon={Mail}
                     type="email"
@@ -86,7 +82,6 @@ const Login = () => {
                 />
 
                 <SubmitButton loading={loading} loadingText="Logging in…">Log in</SubmitButton>
-
             </form>
         </AuthShell>
     );

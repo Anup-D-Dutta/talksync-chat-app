@@ -41,7 +41,6 @@ const Action = ({ title, onClick, children, danger }) => (
 );
 
 const CallBubble = ({ message, own, onCallBack }) => {
-
     const isVideo = message.type === "videoCall";
     const status = message.call?.status;
     const missed = !own && (status === "missed" || status === "cancelled");
@@ -50,7 +49,6 @@ const CallBubble = ({ message, own, onCallBack }) => {
     return (
         <div className={`flex ${own ? "justify-end" : "justify-start"}`}>
             <div className="w-64 rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-700/60 dark:bg-zinc-800">
-
                 <div className="flex items-center gap-3">
                     <div className={`flex h-11 w-11 items-center justify-center rounded-full ${missed
                         ? "bg-red-50 text-red-500 dark:bg-red-500/10"
@@ -68,7 +66,6 @@ const CallBubble = ({ message, own, onCallBack }) => {
                     </div>
                     <span className="self-end text-[11px] text-zinc-400">{formatTime(message.createdAt)}</span>
                 </div>
-
                 {onCallBack && (
                     <button
                         type="button"
@@ -78,7 +75,6 @@ const CallBubble = ({ message, own, onCallBack }) => {
                         {own ? "Call again" : "Call back"}
                     </button>
                 )}
-
             </div>
         </div>
     );
@@ -107,7 +103,6 @@ const MessageBubble = ({
     onReact,
     onOpenImage,
 }) => {
-
     const [showPicker, setShowPicker] = useState(false);
 
     if (isCallMessage(message)) {
@@ -162,9 +157,7 @@ const MessageBubble = ({
 
     return (
         <div className={`group relative flex flex-col ${own ? "items-end" : "items-start"}`}>
-
             <div className={`flex max-w-full items-end gap-1 ${own ? "flex-row-reverse" : "flex-row"}`}>
-
                 <div
                     className={`
                         bubble relative max-w-[85%] shadow-sm transition sm:max-w-[70%]
@@ -175,7 +168,6 @@ const MessageBubble = ({
                     `}
                     onDoubleClick={() => !deleted && onReact && react(myReaction || "❤️")}
                 >
-
                     {isGroup && !own && firstInGroup && (
                         <p className={`mb-0.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 ${isImage ? "px-2 pt-1" : ""}`}>
                             {message.sender?.name}
@@ -236,7 +228,6 @@ const MessageBubble = ({
 
                     {isAudio && <span className="block h-3" />}
                 </div>
-
                 {!deleted && (
                     <div className="relative flex items-center opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
                         {onReact && (
@@ -275,7 +266,6 @@ const MessageBubble = ({
                     </div>
                 )}
             </div>
-
             {!deleted && (
                 <ReactionChips
                     reactions={message.reactions}

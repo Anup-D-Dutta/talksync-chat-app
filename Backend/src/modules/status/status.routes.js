@@ -6,7 +6,6 @@ import * as controller from "./status.controller.js";
 const router = Router();
 
 router.use(protect);
-
 router.get("/", controller.getFeed);
 router.post("/", controller.createText);
 router.post("/image", uploadMedia.single("file"), controller.createImage);

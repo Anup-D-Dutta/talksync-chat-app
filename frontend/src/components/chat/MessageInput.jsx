@@ -39,7 +39,6 @@ const MessageInput = ({
     droppedFile,
     onDroppedFileHandled,
 }) => {
-
     const { settings } = useSettings();
     const recorder = useVoiceRecorder();
 
@@ -74,7 +73,6 @@ const MessageInput = ({
     };
 
     const pickImage = (file) => {
-
         if (!file) return;
 
         if (!IMAGE_TYPES.includes(file.type)) {
@@ -138,19 +136,16 @@ const MessageInput = ({
     }, [showEmoji]);
 
     async function handleSend() {
-
         const text = message.trim();
 
         if (sending || !chat) return;
         if (!text && !attachment) return;
 
         try {
-
             setSending(true);
             stopTyping();
 
             if (attachment) {
-
                 setProgress(0);
 
                 const res = await sendMediaMessage({
@@ -162,16 +157,12 @@ const MessageInput = ({
 
                 onMessageSent?.(res.data.data);
                 clearAttachment();
-
             } else if (editing) {
-
                 if (text !== composer.message.content) {
                     const res = await editMessage(composer.message._id, text);
                     onMessageEdited?.(res.data.data);
                 }
-
             } else {
-
                 const res = await sendMessage({
                     chatId: chat._id,
                     content: text,
@@ -183,17 +174,12 @@ const MessageInput = ({
 
             setMessage("");
             onCancelComposer?.();
-
         } catch (err) {
-
             toast.error(getErrorMessage(err, "Message not sent."));
-
         } finally {
-
             setSending(false);
             setProgress(null);
             textareaRef.current?.focus();
-
         }
     }
 
@@ -211,7 +197,6 @@ const MessageInput = ({
     }
 
     async function sendVoice() {
-
         const result = await recorder.stop();
 
         if (!result || result.duration < 0.8 || !result.blob.size) {
@@ -242,7 +227,6 @@ const MessageInput = ({
     }
 
     function handleKeyDown(e) {
-
         const sendKey = settings.enterToSend
             ? e.key === "Enter" && !e.shiftKey
             : e.key === "Enter" && (e.ctrlKey || e.metaKey);
@@ -262,7 +246,6 @@ const MessageInput = ({
     }
 
     function handleChange(e) {
-
         setMessage(e.target.value);
 
         if (!chat) return;
@@ -286,7 +269,6 @@ const MessageInput = ({
     }
 
     function insertEmoji(emoji) {
-
         const el = textareaRef.current;
 
         if (!el) {
@@ -321,7 +303,6 @@ const MessageInput = ({
                     >
                         <Trash2 size={20} />
                     </button>
-
                     <div className="flex h-11 flex-1 items-center gap-3 rounded-2xl bg-zinc-100 px-4 dark:bg-zinc-800">
                         <span className="relative flex h-3 w-3">
                             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
@@ -339,7 +320,6 @@ const MessageInput = ({
                         </div>
                         <span className="hidden text-xs text-zinc-500 sm:block">max {Math.round(recorder.maxSeconds / 60)} min</span>
                     </div>
-
                     <button
                         type="button"
                         onClick={sendVoice}
@@ -355,7 +335,6 @@ const MessageInput = ({
 
     return (
         <div className="shrink-0 border-t border-zinc-200 bg-white/90 px-3 py-3 backdrop-blur sm:px-4 dark:border-zinc-800 dark:bg-zinc-900/90">
-
             {composer && (
                 <div className="mb-2 flex items-center gap-3 rounded-xl bg-zinc-100 px-3 py-2 animate-pop-in dark:bg-zinc-800">
                     <div className="text-indigo-600 dark:text-indigo-400">
@@ -415,9 +394,7 @@ const MessageInput = ({
             )}
 
             <div className="flex items-end gap-1.5 sm:gap-2">
-
                 <div ref={emojiRef} className="relative">
-
                     <button
                         type="button"
                         onClick={() => setShowEmoji((s) => !s)}
@@ -429,7 +406,6 @@ const MessageInput = ({
                     >
                         <Smile size={22} />
                     </button>
-
                     {showEmoji && (
                         <div className="absolute bottom-14 left-0 z-30 grid w-72 grid-cols-8 gap-1 rounded-2xl border border-zinc-200 bg-white p-2 shadow-xl animate-pop-in dark:border-zinc-700 dark:bg-zinc-900">
                             {EMOJIS.map((emoji) => (
@@ -444,9 +420,7 @@ const MessageInput = ({
                             ))}
                         </div>
                     )}
-
                 </div>
-
                 {!editing && (
                     <>
                         <input
@@ -506,13 +480,10 @@ const MessageInput = ({
                             : editing ? <Pencil size={18} /> : <Send size={18} className="translate-x-px" />}
                     </button>
                 )}
-
             </div>
-
             {!settings.enterToSend && (
                 <p className="mt-1.5 pl-2 text-[11px] text-zinc-400">Press Ctrl + Enter to send</p>
             )}
-
         </div>
     );
 };

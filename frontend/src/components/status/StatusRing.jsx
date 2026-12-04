@@ -5,7 +5,6 @@ import Avatar from "../common/Avatar";
  * colored = not seen yet, grey = seen.
  */
 const StatusRing = ({ user, statuses = [], size = 52, children }) => {
-
     const count = statuses.length;
     const r = size / 2 + 3;
     const box = r * 2 + 4;

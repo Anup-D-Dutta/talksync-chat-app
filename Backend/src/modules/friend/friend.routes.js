@@ -4,10 +4,6 @@ import { getFriends } from "./friend.controller.js";
 
 const router = Router();
 
-router.get(
-    "/",
-    protect,
-    getFriends
-);
+router.get("/", protect, getFriends);
 
 export default router;

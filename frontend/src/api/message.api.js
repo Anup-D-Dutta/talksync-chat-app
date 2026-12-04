@@ -18,9 +18,6 @@ export const markAsRead = (id) =>
 export const markChatAsRead = (chatId) =>
     api.put(`/messages/chat/${chatId}/read`);
 
-export const saveCallMessage = (data) =>
-    api.post("/messages/call", data);
-
 export const getCallHistory = () =>
     api.get("/messages/calls");
 

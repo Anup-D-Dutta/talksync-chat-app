@@ -23,12 +23,10 @@ const ChatMenu = ({
     onClear,
     onDelete,
 }) => {
-
     const ref = useRef(null);
 
     // Close on outside click / Escape
     useEffect(() => {
-
         const onPointer = (e) => {
             // The trigger button toggles the menu itself
             if (e.target.closest?.("[data-menu-trigger]")) return;
@@ -46,7 +44,6 @@ const ChatMenu = ({
             document.removeEventListener("mousedown", onPointer);
             document.removeEventListener("keydown", onKey);
         };
-
     }, [onDismiss]);
 
     return (

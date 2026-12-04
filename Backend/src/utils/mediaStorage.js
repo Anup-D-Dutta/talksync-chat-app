@@ -31,7 +31,6 @@ const ascii = (buf, start, end) => buf.subarray(start, end).toString("latin1");
  * browser-provided type). Returns { kind, ext } or null.
  */
 export const detectFileType = (buf) => {
-
     if (!buf || buf.length < 12) return null;
 
     // Images
@@ -60,7 +59,6 @@ const uploadToCloudinary = (buffer, options) =>
     });
 
 const saveLocally = async (buffer, folder, ext) => {
-
     const dir = path.join(UPLOAD_ROOT, folder);
     await fs.promises.mkdir(dir, { recursive: true });
 
@@ -82,7 +80,6 @@ const saveLocally = async (buffer, folder, ext) => {
  * @param folder  "chat/images" | "chat/voice" | "avatars"
  */
 export const storeMedia = async (buffer, { kind, folder, cloudinaryOptions = {} }) => {
-
     const detected = detectFileType(buffer);
 
     if (!detected || detected.kind !== kind) {
@@ -95,9 +92,7 @@ export const storeMedia = async (buffer, { kind, folder, cloudinaryOptions = {} 
         process.env.MEDIA_STORAGE !== "local" && Date.now() > cloudinaryDownUntil;
 
     if (useCloudinary) {
-
         try {
-
             const result = await uploadToCloudinary(buffer, {
                 folder: `TalkSync/${folder}`,
                 resource_type: kind === "image" ? "image" : "video", // Cloudinary stores audio as "video"
@@ -113,9 +108,7 @@ export const storeMedia = async (buffer, { kind, folder, cloudinaryOptions = {} 
                 duration: result.duration,
                 storage: "cloudinary",
             };
-
         } catch (err) {
-
             const reason = err?.message || err?.error?.message || String(err);
             cloudinaryDownUntil = Date.now() + CLOUDINARY_RETRY_AFTER_MS;
 

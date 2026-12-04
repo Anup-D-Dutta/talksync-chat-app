@@ -16,7 +16,6 @@ const ALLOWED = {
 };
 
 const storage = multer.diskStorage({
-
     destination(req, file, cb) {
         cb(null, avatarDir);
     },
@@ -26,11 +25,9 @@ const storage = multer.diskStorage({
         const ext = ALLOWED[file.mimetype]?.[0] || ".img";
         cb(null, `${Date.now()}-${crypto.randomBytes(8).toString("hex")}${ext}`);
     },
-
 });
 
 function fileFilter(req, file, cb) {
-
     const ext = path.extname(file.originalname || "").toLowerCase();
     const allowedExt = ALLOWED[file.mimetype];
 
@@ -54,10 +51,8 @@ export const uploadAvatar = multer({
     },
 });
 
-/* ------------------------------------------------------------------ */
-/* Chat media: photos & voice messages (kept in memory, sent straight  */
-/* to Cloudinary, never written to disk)                               */
-/* ------------------------------------------------------------------ */
+/* Chat media: photos & voice messages (kept in memory, sent straight */
+/* to Cloudinary, never written to disk) */
 
 const MEDIA_TYPES = {
     "image/jpeg": "image",

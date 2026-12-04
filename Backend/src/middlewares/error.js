@@ -1,15 +1,12 @@
 export const notFoundMiddleware = (req, res) => {
-
     res.status(404).json({
         success: false,
         message: `Route not found: ${req.method} ${req.originalUrl}`,
     });
-
 };
 
 // eslint-disable-next-line no-unused-vars
 export const errorMiddleware = (err, req, res, next) => {
-
     let status = err.statusCode || 500;
     let message = err.message || "Internal Server Error";
 
@@ -58,5 +55,4 @@ export const errorMiddleware = (err, req, res, next) => {
         message,
         ...(err.reason ? { reason: err.reason } : {}),
     });
-
 };

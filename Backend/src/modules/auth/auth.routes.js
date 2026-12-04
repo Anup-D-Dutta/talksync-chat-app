@@ -11,16 +11,7 @@ import {
 
 const router = Router();
 
-router.post(
-    "/register",
-    validate(registerSchema),
-    controller.register
-);
-
-router.post(
-    "/login",
-    validate(loginSchema),
-    controller.login
-);
+router.post("/register", validate(registerSchema), controller.register);
+router.post("/login", validate(loginSchema), controller.login);
 
 export default router;

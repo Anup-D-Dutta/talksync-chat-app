@@ -21,7 +21,6 @@ const CallContext = createContext(null);
  * set VITE_TURN_URL, VITE_TURN_USERNAME, VITE_TURN_CREDENTIAL in .env
  */
 const buildIceServers = () => {
-
     const servers = [
         { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
     ];
@@ -41,17 +40,13 @@ const buildIceServers = () => {
 
 const ICE_SERVERS = buildIceServers();
 
-/* ------------------------------------------------------------------ */
-/* Simple ringtone using Web Audio (no audio files needed)            */
-/* ------------------------------------------------------------------ */
+/* Simple ringtone using Web Audio (no audio files needed) */
 
 function createTone(kind) {
-
     let ctx;
     let interval;
 
     const beep = () => {
-
         if (!ctx) return;
 
         const now = ctx.currentTime;
@@ -94,10 +89,7 @@ function createTone(kind) {
     };
 }
 
-/* ------------------------------------------------------------------ */
-
 async function getMedia(type) {
-
     if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error(
             "Camera and microphone need a secure connection. Open the app on https:// or http://localhost."
@@ -111,7 +103,6 @@ async function getMedia(type) {
     }
 
     try {
-
         const stream = await navigator.mediaDevices.getUserMedia({
             audio,
             video: {
@@ -122,9 +113,7 @@ async function getMedia(type) {
         });
 
         return { stream, videoFallback: false };
-
     } catch (err) {
-
         // Permission denied → don't silently fall back
         if (err.name === "NotAllowedError") throw err;
 
@@ -136,7 +125,6 @@ async function getMedia(type) {
 }
 
 const mediaErrorMessage = (err) => {
-
     if (err?.name === "NotAllowedError") {
         return "Permission denied. Allow camera/microphone access in your browser.";
     }
@@ -152,10 +140,7 @@ const mediaErrorMessage = (err) => {
     return err?.message || "Could not access camera/microphone.";
 };
 
-/* ------------------------------------------------------------------ */
-
 export function CallProvider({ children }) {
-
     const { user } = useAuth();
 
     /**
@@ -200,7 +185,6 @@ export function CallProvider({ children }) {
     };
 
     const cleanup = useCallback(() => {
-
         stopTone();
 
         localStreamRef.current?.getTracks().forEach((t) => t.stop());
@@ -226,7 +210,6 @@ export function CallProvider({ children }) {
         setRemoteMedia({ audio: true, video: true });
         setConnectedAt(null);
         updateCall(null);
-
     }, [updateCall]);
 
     const emitMediaState = (audio, video) => {
@@ -237,7 +220,6 @@ export function CallProvider({ children }) {
     };
 
     const attachLocalStream = async (stream) => {
-
         localStreamRef.current = stream;
         setLocalStream(stream);
 
@@ -254,7 +236,6 @@ export function CallProvider({ children }) {
     };
 
     const flushPendingIce = async () => {
-
         const pc = pcRef.current;
 
         if (!pc) return;
@@ -272,11 +253,9 @@ export function CallProvider({ children }) {
     };
 
     const createPeerConnection = () => {
-
         const pc = new RTCPeerConnection({ iceServers: ICE_SERVERS });
 
         pc.onicecandidate = ({ candidate }) => {
-
             const c = callRef.current;
 
             if (candidate && c?.callId) {
@@ -285,7 +264,6 @@ export function CallProvider({ children }) {
         };
 
         pc.ontrack = (event) => {
-
             const [stream] = event.streams;
 
             if (stream) {
@@ -300,7 +278,6 @@ export function CallProvider({ children }) {
         };
 
         pc.onconnectionstatechange = () => {
-
             if (pc.connectionState === "connected" && callRef.current?.status !== "connected") {
                 updateCall({ status: "connected" });
                 setConnectedAt(Date.now());
@@ -324,7 +301,6 @@ export function CallProvider({ children }) {
     /* ---------------- Public actions ---------------- */
 
     const startCall = async ({ peer, chatId, type = "video" }) => {
-
         if (callRef.current) {
             toast.error("You are already in a call.");
             return;
@@ -379,7 +355,6 @@ export function CallProvider({ children }) {
             SOCKET_EVENTS.CALL_USER,
             { receiverId: peer._id, chatId, type },
             (err, res) => {
-
                 if (err) {
                     toast.error("Server did not respond. Try again.");
                     cleanup();
@@ -404,7 +379,6 @@ export function CallProvider({ children }) {
     };
 
     const acceptCall = async () => {
-
         const c = callRef.current;
 
         if (!c || c.status !== "incoming") return;
@@ -446,7 +420,6 @@ export function CallProvider({ children }) {
     };
 
     const rejectCall = () => {
-
         const c = callRef.current;
 
         if (c?.callId) {
@@ -457,7 +430,6 @@ export function CallProvider({ children }) {
     };
 
     const hangUp = useCallback(() => {
-
         const c = callRef.current;
 
         if (c?.callId) {
@@ -465,14 +437,12 @@ export function CallProvider({ children }) {
         }
 
         cleanup();
-
     }, [cleanup]);
 
     const hangUpRef = useRef(hangUp);
     hangUpRef.current = hangUp;
 
     const toggleMic = () => {
-
         const tracks = localStreamRef.current?.getAudioTracks() || [];
 
         if (!tracks.length) return;
@@ -485,7 +455,6 @@ export function CallProvider({ children }) {
     };
 
     const toggleCam = () => {
-
         const tracks = localStreamRef.current?.getVideoTracks() || [];
 
         if (!tracks.length) {
@@ -504,7 +473,6 @@ export function CallProvider({ children }) {
         pcRef.current?.getSenders().find((s) => s.track?.kind === "video");
 
     const stopScreenShare = async () => {
-
         const sender = getVideoSender();
         const cameraTrack = localStreamRef.current?.getVideoTracks()[0];
 
@@ -518,7 +486,6 @@ export function CallProvider({ children }) {
     };
 
     const toggleScreenShare = async () => {
-
         if (screenTrackRef.current) {
             await stopScreenShare();
             return;
@@ -537,7 +504,6 @@ export function CallProvider({ children }) {
         }
 
         try {
-
             const display = await navigator.mediaDevices.getDisplayMedia({ video: true });
             const [track] = display.getVideoTracks();
 
@@ -550,25 +516,20 @@ export function CallProvider({ children }) {
             track.onended = () => {
                 if (screenTrackRef.current === track) stopScreenShare();
             };
-
         } catch (err) {
-
             if (err?.name !== "NotAllowedError") {
                 toast.error("Could not share screen.");
             }
-
         }
     };
 
     const switchCamera = async () => {
-
         const stream = localStreamRef.current;
         const currentTrack = stream?.getVideoTracks()[0];
 
         if (!currentTrack) return;
 
         try {
-
             const devices = (await navigator.mediaDevices.enumerateDevices())
                 .filter((d) => d.kind === "videoinput");
 
@@ -596,7 +557,6 @@ export function CallProvider({ children }) {
             const updated = new MediaStream(stream.getTracks());
             localStreamRef.current = updated;
             setLocalStream(updated);
-
         } catch {
             toast.error("Could not switch camera.");
         }
@@ -605,11 +565,9 @@ export function CallProvider({ children }) {
     /* ---------------- Socket listeners ---------------- */
 
     useEffect(() => {
-
         const matches = (callId) => callId && callRef.current?.callId === callId;
 
         const onIncoming = ({ callId, chatId, type, caller }) => {
-
             if (callRef.current) return; // server handles busy, just in case
 
             updateCall({
@@ -629,7 +587,6 @@ export function CallProvider({ children }) {
         };
 
         const onAccepted = async ({ callId }) => {
-
             if (!matches(callId)) return;
 
             stopTone();
@@ -648,7 +605,6 @@ export function CallProvider({ children }) {
         };
 
         const onOffer = async ({ callId, offer }) => {
-
             if (!matches(callId) || !pcRef.current) return;
 
             try {
@@ -666,7 +622,6 @@ export function CallProvider({ children }) {
         };
 
         const onAnswer = async ({ callId, answer }) => {
-
             if (!matches(callId) || !pcRef.current) return;
 
             try {
@@ -678,7 +633,6 @@ export function CallProvider({ children }) {
         };
 
         const onIce = async ({ callId, candidate }) => {
-
             if (!matches(callId) || !candidate) return;
 
             const pc = pcRef.current;
@@ -696,7 +650,6 @@ export function CallProvider({ children }) {
         };
 
         const onEnded = ({ callId, reason }) => {
-
             if (!matches(callId)) return;
 
             const c = callRef.current;

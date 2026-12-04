@@ -1,5 +1,3 @@
-// src/config/env.js
-
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -54,7 +52,6 @@ const isDev = process.env.NODE_ENV !== "production";
  * Allows the origins in CLIENT_URL, plus any localhost port in development.
  */
 export const allowedOrigins = (origin, callback) => {
-
     // Same-origin requests, Postman, curl, mobile apps send no Origin header
     if (!origin) return callback(null, true);
 

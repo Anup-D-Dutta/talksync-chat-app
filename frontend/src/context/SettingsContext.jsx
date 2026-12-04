@@ -36,7 +36,6 @@ const load = () => {
 
 /** Personal app preferences, saved in this browser */
 export function SettingsProvider({ children }) {
-
     const [settings, setSettings] = useState(load);
 
     useEffect(() => {

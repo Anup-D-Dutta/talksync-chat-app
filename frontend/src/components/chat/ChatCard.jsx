@@ -13,7 +13,6 @@ import {
 } from "../../utils/format";
 
 const ChatCard = ({ chat, active, online, typing, pinned, onClick, onTogglePin }) => {
-
     const { user } = useAuth();
 
     const name = getChatTitle(chat, user?._id);
@@ -41,7 +40,6 @@ const ChatCard = ({ chat, active, online, typing, pinned, onClick, onTogglePin }
             <Avatar src={avatar} name={name} size={48} online={online} />
 
             <div className="min-w-0 flex-1">
-
                 <div className="flex items-center justify-between gap-2">
                     <h3 className="truncate font-semibold text-zinc-900 dark:text-white">
                         {name}
@@ -70,9 +68,7 @@ const ChatCard = ({ chat, active, online, typing, pinned, onClick, onTogglePin }
                         </span>
                     </span>
                 </div>
-
                 <div className="mt-0.5 flex items-center gap-1.5">
-
                     {typing ? (
                         <p className="truncate text-sm font-medium text-indigo-600 dark:text-indigo-400">
                             typing…
@@ -100,9 +96,7 @@ const ChatCard = ({ chat, active, online, typing, pinned, onClick, onTogglePin }
                             {unread > 99 ? "99+" : unread}
                         </span>
                     )}
-
                 </div>
-
             </div>
         </div>
     );

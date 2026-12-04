@@ -38,7 +38,6 @@ const Row = ({ icon: Icon, title, hint, children }) => (
 
 /** "Install TalkSync" — home-screen app on phones, desktop app on computers */
 const InstallRow = () => {
-
     const { installed, canPrompt, ios } = useInstallState();
 
     let hint = "Open TalkSync in Chrome or Edge to install it";
@@ -78,7 +77,6 @@ const WALLPAPER_PREVIEW = {
 };
 
 const SettingsSection = () => {
-
     const { dark, setDark } = useTheme();
     const { settings, update } = useSettings();
 
@@ -99,16 +97,13 @@ const SettingsSection = () => {
 
     return (
         <div className="space-y-4">
-
             {/* Appearance */}
             <div>
                 <h3 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Appearance</h3>
                 <div className="divide-y divide-zinc-200/70 overflow-hidden rounded-2xl bg-zinc-50 dark:divide-zinc-700/50 dark:bg-zinc-800/60">
-
                     <Row icon={dark ? Moon : Sun} title="Dark mode" hint={dark ? "On" : "Off"}>
                         <Toggle checked={dark} onChange={setDark} label="Dark mode" />
                     </Row>
-
                     <div className="px-4 py-3.5">
                         <div className="mb-3 flex items-center gap-3">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-zinc-500 shadow-sm dark:bg-zinc-900 dark:text-zinc-400">
@@ -136,7 +131,6 @@ const SettingsSection = () => {
                             ))}
                         </div>
                     </div>
-
                     <div className="px-4 py-3.5">
                         <p className="mb-3 text-sm font-medium text-zinc-900 dark:text-white">Chat wallpaper</p>
                         <div className="grid grid-cols-4 gap-2">
@@ -156,7 +150,6 @@ const SettingsSection = () => {
                     </div>
                 </div>
             </div>
-
             {/* Notifications */}
             <div>
                 <h3 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">Notifications</h3>
@@ -176,7 +169,6 @@ const SettingsSection = () => {
                     </Row>
                 </div>
             </div>
-
             {/* App */}
             <InstallRow />
 
@@ -189,7 +181,6 @@ const SettingsSection = () => {
                     </Row>
                 </div>
             </div>
-
         </div>
     );
 };

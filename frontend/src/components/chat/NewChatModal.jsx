@@ -15,7 +15,6 @@ const NewChatModal = ({
     refreshChats,
     refreshNotificationCount,
 }) => {
-
     const [keyword, setKeyword] = useState("");
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -24,7 +23,6 @@ const NewChatModal = ({
     const requestSeq = useRef(0);
 
     const load = async (value) => {
-
         const seq = ++requestSeq.current;
 
         setLoading(true);
@@ -41,13 +39,11 @@ const NewChatModal = ({
 
     // Debounced search
     useEffect(() => {
-
         if (!open) return;
 
         const id = setTimeout(() => load(keyword), 250);
 
         return () => clearTimeout(id);
-
     }, [keyword, open]);
 
     useEffect(() => {
@@ -99,11 +95,9 @@ const NewChatModal = ({
 
     return (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-
             <div className="absolute inset-0 bg-zinc-950/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
 
             <div className="relative flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-pop-in sm:max-w-md sm:rounded-3xl dark:bg-zinc-900">
-
                 <div className="flex items-center justify-between px-6 pb-2 pt-5">
                     <div>
                         <h2 className="text-lg font-bold text-zinc-900 dark:text-white">Find people</h2>
@@ -117,13 +111,10 @@ const NewChatModal = ({
                         <X size={20} />
                     </button>
                 </div>
-
                 <div className="px-6 py-3">
                     <SearchInput value={keyword} onChange={setKeyword} placeholder="Search by name or username" autoFocus />
                 </div>
-
                 <div className="min-h-64 flex-1 overflow-y-auto px-3 pb-4">
-
                     {loading && users.length === 0 && (
                         <div className="space-y-2 px-3 pt-2">
                             {[0, 1, 2].map((i) => (
@@ -141,14 +132,12 @@ const NewChatModal = ({
 
                     {users.map((u) => (
                         <div key={u._id} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
-
                             <Avatar src={u.avatar?.url} name={u.name} size={44} />
 
                             <div className="min-w-0 flex-1">
                                 <h3 className="truncate font-semibold text-zinc-900 dark:text-white">{u.name}</h3>
                                 <p className="truncate text-sm text-zinc-500">@{u.username}</p>
                             </div>
-
                             {u.isFriend ? (
                                 <button
                                     onClick={() => {
@@ -180,14 +169,10 @@ const NewChatModal = ({
                                     <UserPlus size={16} /> Add
                                 </button>
                             )}
-
                         </div>
                     ))}
-
                 </div>
-
             </div>
-
         </div>
     );
 };

@@ -10,7 +10,6 @@ import * as userRepository from "../users/user.repository.js";
 const DUMMY_HASH = bcrypt.hashSync(Math.random().toString(36), 12);
 
 export const register = async (body) => {
-
     const {
         name,
         username,
@@ -46,7 +45,6 @@ export const register = async (body) => {
 };
 
 export const login = async ({ email, password }) => {
-
     const user = await repository.findByEmail(email);
 
     // Compare against a dummy hash when the user doesn't exist, so the

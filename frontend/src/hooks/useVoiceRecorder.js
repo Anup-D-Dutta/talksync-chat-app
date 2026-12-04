@@ -13,7 +13,6 @@ const pickMimeType = () => {
  * start() → stop() gives { blob, duration, mimeType }; cancel() discards.
  */
 export default function useVoiceRecorder() {
-
     const [recording, setRecording] = useState(false);
     const [seconds, setSeconds] = useState(0);
     const [level, setLevel] = useState(0);
@@ -46,7 +45,6 @@ export default function useVoiceRecorder() {
     useEffect(() => cleanup, []);
 
     const start = async () => {
-
         if (!supported) throw new Error("Voice messages aren't supported in this browser.");
 
         const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });

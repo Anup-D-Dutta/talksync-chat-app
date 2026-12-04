@@ -6,9 +6,7 @@ import { storeMedia } from "./mediaStorage.js";
  * Uses Cloudinary, or this server if Cloudinary is unavailable.
  */
 export const uploadAvatar = async (filePath) => {
-
     try {
-
         const buffer = await fs.promises.readFile(filePath);
 
         const result = await storeMedia(buffer, {
@@ -23,12 +21,8 @@ export const uploadAvatar = async (filePath) => {
             public_id: result.public_id,
             url: result.url,
         };
-
     } finally {
-
         // Always delete the temp file
         fs.promises.unlink(filePath).catch(() => { });
-
     }
-
 };

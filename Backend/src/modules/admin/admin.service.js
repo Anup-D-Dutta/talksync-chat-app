@@ -13,9 +13,7 @@ const ADMIN_USER_FIELDS = {
     role: true, isBanned: true, bannedAt: true, createdAt: true, lastActiveAt: true,
 };
 
-/* ------------------------------------------------------------------ */
-/* Helpers                                                             */
-/* ------------------------------------------------------------------ */
+/* Helpers */
 
 const safeTimeZone = (tz) => {
     try {
@@ -49,12 +47,9 @@ const utc = (d) => Prisma.sql`(${d.toISOString()}::timestamptz AT TIME ZONE 'UTC
 
 const IS_CALL = Prisma.sql`"type"::text IN ('videoCall', 'audioCall')`;
 
-/* ------------------------------------------------------------------ */
-/* Platform stats                                                      */
-/* ------------------------------------------------------------------ */
+/* Platform stats */
 
 export const getStats = async ({ range, tz } = {}) => {
-
     const days = RANGES.includes(Number(range)) ? Number(range) : 7;
     const timezone = safeTimeZone(tz);
 
@@ -236,9 +231,7 @@ export const getStats = async ({ range, tz } = {}) => {
     };
 };
 
-/* ------------------------------------------------------------------ */
-/* Users                                                               */
-/* ------------------------------------------------------------------ */
+/* Users */
 
 const SORTS = {
     newest: [{ createdAt: "desc" }],
@@ -248,7 +241,6 @@ const SORTS = {
 };
 
 export const listUsers = async ({ search = "", status = "all", sort = "newest", page = 1, limit = 20 } = {}) => {
-
     const online = getOnlineUserIds();
 
     const pageNum = Math.max(1, Math.min(10000, parseInt(page, 10) || 1));
@@ -310,7 +302,6 @@ const mapAudit = (a) => ({
 });
 
 export const getUser = async (id) => {
-
     assertId(id);
 
     const user = await prisma.user.findUnique({
@@ -374,14 +365,11 @@ export const getUser = async (id) => {
     };
 };
 
-/* ------------------------------------------------------------------ */
-/* Admin actions                                                       */
-/* ------------------------------------------------------------------ */
+/* Admin actions */
 
 const cleanNote = (note) => (typeof note === "string" ? note.trim().slice(0, 300) : "");
 
 export const setBan = async (adminId, id, banned, note) => {
-
     assertId(id);
 
     if (typeof banned !== "boolean") {
@@ -424,7 +412,6 @@ export const setBan = async (adminId, id, banned, note) => {
 };
 
 export const setRole = async (adminId, id, role, note) => {
-
     assertId(id);
 
     if (!["USER", "ADMIN"].includes(role)) {
@@ -467,7 +454,6 @@ export const setRole = async (adminId, id, role, note) => {
 };
 
 export const getAuditLog = async () => {
-
     const logs = await prisma.auditLog.findMany({
         orderBy: { createdAt: "desc" },
         take: 50,

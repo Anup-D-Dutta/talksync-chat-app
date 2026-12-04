@@ -14,7 +14,6 @@ const HomeLayout = ({
     handleNotification,
     hideMobileNav = false,
 }) => {
-
     const { settings } = useSettings();
 
     const navProps = {
@@ -32,15 +31,12 @@ const HomeLayout = ({
             data-accent={settings.accent}
             data-wallpaper={settings.wallpaper}
         >
-
             <Sidebar {...navProps} variant="rail" />
 
             <div className="flex min-h-0 min-w-0 flex-1">
                 {children}
             </div>
-
             {!hideMobileNav && <Sidebar {...navProps} variant="bottom" />}
-
         </div>
     );
 };

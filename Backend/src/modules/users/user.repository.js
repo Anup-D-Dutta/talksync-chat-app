@@ -37,7 +37,6 @@ export const getPinnedChatIds = async (userId) => {
 
 /** Safe user (no password) + friends + pinnedChats, like the old User document */
 export const findById = async (id) => {
-
     const user = await prisma.user.findUnique({ where: { id: String(id) }, select: USER_SAFE });
 
     if (!user) return null;
@@ -53,7 +52,6 @@ export const updateById = async (id, data) => {
 };
 
 export const searchUsers = async (keyword, currentUserId) => {
-
     const q = keyword.trim();
 
     const users = await prisma.user.findMany({

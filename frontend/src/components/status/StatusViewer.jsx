@@ -24,10 +24,7 @@ import { STATUS_BACKGROUNDS, STATUS_FONTS, textSize, timeAgo } from "./statusSty
 const durationFor = (s) =>
     s.type === "image" ? 6000 : Math.min(10000, 5000 + (s.text?.length || 0) * 25);
 
-/* ------------------------------------------------------------------ */
-
 const ViewersSheet = ({ statusId, onClose }) => {
-
     const [viewers, setViewers] = useState(null);
 
     useEffect(() => {
@@ -65,13 +62,10 @@ const ViewersSheet = ({ statusId, onClose }) => {
     );
 };
 
-/* ------------------------------------------------------------------ */
-
 /**
  * groups: [{ user, statuses: [...] }]  (own = true → it's my status)
  */
 const StatusViewer = ({ groups, startGroup = 0, startIndex = 0, own = false, onClose, onViewed, onDeleted }) => {
-
     const [groupIndex, setGroupIndex] = useState(startGroup);
     const [index, setIndex] = useState(startIndex);
     const [progress, setProgress] = useState(0);
@@ -230,7 +224,6 @@ const StatusViewer = ({ groups, startGroup = 0, startIndex = 0, own = false, onC
 
     return (
         <div className="fixed inset-0 z-[75] flex items-center justify-center bg-zinc-950 text-white animate-fade-in">
-
             {/* Previous/next person (desktop) */}
             {groupIndex > 0 && (
                 <button onClick={() => { setGroupIndex(groupIndex - 1); setIndex(0); }} className="absolute left-4 z-20 hidden h-12 w-12 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 md:flex" aria-label="Previous person">
@@ -244,7 +237,6 @@ const StatusViewer = ({ groups, startGroup = 0, startIndex = 0, own = false, onC
             )}
 
             <div className="relative flex h-full w-full max-w-md flex-col overflow-hidden md:h-[92vh] md:rounded-3xl md:shadow-2xl">
-
                 {/* Content */}
                 <div
                     className="absolute inset-0 flex select-none items-center justify-center"
@@ -281,7 +273,6 @@ const StatusViewer = ({ groups, startGroup = 0, startIndex = 0, own = false, onC
                         </>
                     )}
                 </div>
-
                 {/* Top: progress + header */}
                 <div className="relative z-10 bg-linear-to-b from-black/60 to-transparent px-3 pb-8 pt-3">
                     <div className="flex gap-1">
@@ -294,7 +285,6 @@ const StatusViewer = ({ groups, startGroup = 0, startIndex = 0, own = false, onC
                             </div>
                         ))}
                     </div>
-
                     <div className="mt-3 flex items-center gap-3">
                         <Avatar src={group.user?.avatar?.url} name={group.user?.name} size={40} />
                         <div className="min-w-0 flex-1">
@@ -314,7 +304,6 @@ const StatusViewer = ({ groups, startGroup = 0, startIndex = 0, own = false, onC
                         </button>
                     </div>
                 </div>
-
                 <div className="flex-1" />
 
                 {/* Bottom: views (mine) or reply (friends) */}
@@ -348,7 +337,6 @@ const StatusViewer = ({ groups, startGroup = 0, startIndex = 0, own = false, onC
                         </form>
                     )}
                 </div>
-
                 {showViewers && <ViewersSheet statusId={status._id} onClose={() => setShowViewers(false)} />}
             </div>
         </div>

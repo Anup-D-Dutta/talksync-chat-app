@@ -6,7 +6,6 @@ import { MESSAGE_INCLUDE, isValidId, mapMessage } from "../../db/mappers.js";
  * { chat, sender, type, content, attachments, replyTo, readBy: [userIds], call: { status, duration } }
  */
 export const create = async ({ chat, sender, type = "text", content = "", attachments = [], replyTo = null, readBy = [], call }) => {
-
     const message = await prisma.message.create({
         data: {
             chatId: String(chat),
@@ -53,9 +52,6 @@ export const findChatMessages = async (chatId) => {
     });
     return messages.map(mapMessage);
 };
-
-export const countMessages = (chatId) =>
-    prisma.message.count({ where: { chatId: String(chatId), isDeleted: false } });
 
 export const updateById = async (messageId, data) => {
     await prisma.message.update({ where: { id: String(messageId) }, data });

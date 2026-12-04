@@ -9,7 +9,6 @@ import useCallTimer from "../../hooks/useCallTimer";
 
 /** Active (connecting / connected) call screen, with a minimized mode */
 const VideoPlayer = () => {
-
     const {
         call,
         localStream,
@@ -43,9 +42,7 @@ const VideoPlayer = () => {
     if (minimized) {
         return (
             <div className="fixed bottom-4 right-4 z-[60] w-72 overflow-hidden rounded-2xl bg-zinc-900 text-white shadow-2xl ring-1 ring-white/10 animate-pop-in">
-
                 <div className="relative aspect-video bg-zinc-950">
-
                     {remoteHasVideo ? (
                         <StreamVideo stream={remoteStream} className="h-full w-full object-cover" />
                     ) : (
@@ -65,9 +62,7 @@ const VideoPlayer = () => {
                     >
                         <Maximize2 size={16} />
                     </button>
-
                 </div>
-
                 <div className="flex items-center justify-between gap-2 px-3 py-2">
                     <div className="min-w-0">
                         <p className="truncate text-sm font-medium">{peer.name}</p>
@@ -75,7 +70,6 @@ const VideoPlayer = () => {
                     </div>
                     <CallControls size="sm" />
                 </div>
-
             </div>
         );
     }
@@ -117,7 +111,6 @@ const VideoPlayer = () => {
 
     return (
         <div className="fixed inset-0 z-[60] bg-zinc-950 text-white animate-fade-in">
-
             {/* Main view */}
             {mainIsRemote
                 ? renderRemote("absolute inset-0 h-full w-full")
@@ -125,7 +118,6 @@ const VideoPlayer = () => {
 
             {/* Top bar */}
             <div className="absolute inset-x-0 top-0 flex items-start justify-between bg-linear-to-b from-black/70 to-transparent p-4 sm:p-6">
-
                 <div className="flex items-center gap-3">
                     <Avatar src={peer.avatar} name={peer.name} size={44} />
                     <div>
@@ -140,7 +132,6 @@ const VideoPlayer = () => {
                         </span>
                     )}
                 </div>
-
                 <button
                     onClick={() => setMinimized(true)}
                     className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 backdrop-blur transition hover:bg-white/25"
@@ -148,9 +139,7 @@ const VideoPlayer = () => {
                 >
                     <Minimize2 size={20} />
                 </button>
-
             </div>
-
             {/* Picture-in-picture (click to swap) */}
             {isVideo && (
                 <button
@@ -173,7 +162,6 @@ const VideoPlayer = () => {
             <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent pb-8 pt-16">
                 <CallControls />
             </div>
-
         </div>
     );
 };

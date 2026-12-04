@@ -38,8 +38,6 @@ export const deleteById = async (id) => {
     await prisma.friendRequest.deleteMany({ where: { id: String(id) } });
 };
 
-export const deleteRequest = deleteById;
-
 export const countPendingRequests = (userId) =>
     prisma.friendRequest.count({
         where: { receiverId: String(userId), status: "PENDING" },

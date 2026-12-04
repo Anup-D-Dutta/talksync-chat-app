@@ -87,9 +87,6 @@ export const mapChat = (c) => {
 };
 
 /** Member ids of a mapped or raw chat */
-export const memberIds = (chat) =>
-    (chat?.members || []).map((m) => String(m?._id ?? m?.userId ?? m?.id ?? m));
-
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Replaces mongoose.isValidObjectId */

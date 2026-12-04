@@ -33,7 +33,6 @@ const Avatar = ({
     ring = false,
     className = "",
 }) => {
-
     const [failedSrc, setFailedSrc] = useState(null);
     const src = mediaUrl(rawSrc);
 

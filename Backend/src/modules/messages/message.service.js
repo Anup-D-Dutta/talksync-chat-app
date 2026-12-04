@@ -12,7 +12,6 @@ const MAX_MESSAGE_LENGTH = 5000;
 
 // SECURITY: content must be a plain string of reasonable size
 const cleanContent = (content) => {
-
     if (content === undefined || content === null) return "";
 
     if (typeof content !== "string") {
@@ -35,7 +34,6 @@ const isMember = (chat, userId) =>
     );
 
 const getChatForMember = async (chatId, userId) => {
-
     if (!chatId || !isValidId(chatId)) {
         throw new ApiError(400, "A valid chatId is required.");
     }
@@ -63,7 +61,6 @@ export const sendMessage = async (
     attachments = [],
     replyTo = null
 ) => {
-
     const chat = await getChatForMember(chatId, senderId);
 
     const text = cleanContent(content);
@@ -79,7 +76,6 @@ export const sendMessage = async (
     let replyToId = null;
 
     if (replyTo) {
-
         if (!isValidId(replyTo)) {
             throw new ApiError(400, "Invalid reply.");
         }
@@ -113,16 +109,12 @@ export const sendMessage = async (
     return populatedMessage;
 };
 
-/**
- * Get Chat Messages
- */
 export const getMessages = async (
     userId,
     chatId,
     page = 1,
     limit = 20
 ) => {
-
     await getChatForMember(chatId, userId);
 
     const messages = await messageRepository.findChatMessages(chatId);
@@ -138,15 +130,11 @@ export const getMessages = async (
     };
 };
 
-/**
- * Edit Message
- */
 export const editMessage = async (
     userId,
     messageId,
     content
 ) => {
-
     const text = cleanContent(content);
 
     if (!text) {
@@ -190,7 +178,6 @@ export const deleteMessage = async (
     userId,
     messageId
 ) => {
-
     const message = await messageRepository.findById(messageId);
 
     if (!message) {
@@ -206,7 +193,6 @@ export const deleteMessage = async (
     const chat = await chatRepository.findById(deletedMessage.chat);
 
     if (chat) {
-
         // If the deleted message was the chat preview, fall back to the previous one
         if (chat.lastMessage?._id === String(messageId)) {
             const latest = await messageRepository.latestMessage(deletedMessage.chat);
@@ -222,14 +208,10 @@ export const deleteMessage = async (
     return deletedMessage;
 };
 
-/**
- * Clear Chat
- */
 export const clearChatMessages = async (
     userId,
     chatId
 ) => {
-
     const chat = await getChatForMember(chatId, userId);
 
     const result = await messageRepository.clearChatMessages(chatId);
@@ -248,7 +230,6 @@ export const markAsRead = async (
     userId,
     messageId
 ) => {
-
     if (!isValidId(messageId)) {
         throw new ApiError(400, "Invalid message id.");
     }
@@ -285,7 +266,6 @@ export const markChatAsRead = async (
     userId,
     chatId
 ) => {
-
     const chat = await getChatForMember(chatId, userId);
 
     const me = String(userId);
@@ -330,7 +310,6 @@ export const saveCallMessage = async (
     duration = 0,
     type = "videoCall"
 ) => {
-
     const chat = await getChatForMember(chatId, senderId);
 
     const message = await messageRepository.create({
@@ -357,7 +336,6 @@ export const saveCallMessage = async (
  * Call history for the Calls tab
  */
 export const getCallHistory = async (userId) => {
-
     const calls = await prisma.message.findMany({
         where: {
             type: { in: CALL_TYPES },
@@ -389,9 +367,7 @@ export const getCallHistory = async (userId) => {
     }));
 };
 
-/* ------------------------------------------------------------------ */
-/* Photos & voice messages                                             */
-/* ------------------------------------------------------------------ */
+/* Photos & voice messages */
 
 /**
  * kind: "image" | "audio"  (decided by the upload middleware from the file type)
@@ -402,7 +378,6 @@ export const sendMediaMessage = async (
     file,
     kind
 ) => {
-
     const chat = await getChatForMember(chatId, senderId);
 
     if (!file?.buffer?.length) {
@@ -463,9 +438,7 @@ export const sendMediaMessage = async (
     return populatedMessage;
 };
 
-/* ------------------------------------------------------------------ */
-/* Reactions                                                           */
-/* ------------------------------------------------------------------ */
+/* Reactions */
 
 // A single emoji (with optional skin tone / ZWJ sequence), nothing else
 const SINGLE_EMOJI = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(?:\u{FE0F}|\p{Emoji_Modifier}|\u{200D}\p{Extended_Pictographic})*$/u;
@@ -475,7 +448,6 @@ const SINGLE_EMOJI = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(?
  * same emoji again → removed, different emoji → replaced.
  */
 export const reactToMessage = async (userId, messageId, emoji) => {
-
     if (!isValidId(messageId)) {
         throw new ApiError(400, "Invalid message id.");
     }

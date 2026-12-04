@@ -5,7 +5,6 @@ import SearchInput from "../common/SearchInput";
 import { formatDay, formatTime, isCallMessage } from "../../utils/format";
 
 const Highlight = ({ text, query }) => {
-
     if (!query) return text;
 
     const index = text.toLowerCase().indexOf(query.toLowerCase());
@@ -28,11 +27,9 @@ const SearchMessages = ({
     onClose,
     onSelectMessage,
 }) => {
-
     const [query, setQuery] = useState("");
 
     const results = useMemo(() => {
-
         const q = query.trim().toLowerCase();
 
         if (!q) return [];
@@ -40,12 +37,10 @@ const SearchMessages = ({
         return messages
             .filter((m) => !m.isDeleted && !isCallMessage(m) && (m.content || "").toLowerCase().includes(q))
             .reverse();
-
     }, [messages, query]);
 
     return (
         <div className="flex h-full flex-col bg-white animate-slide-in dark:bg-zinc-900">
-
             <div className="flex h-16 shrink-0 items-center gap-3 border-b border-zinc-200 px-4 dark:border-zinc-800">
                 <button
                     onClick={onClose}
@@ -56,13 +51,10 @@ const SearchMessages = ({
                 </button>
                 <h2 className="font-semibold text-zinc-900 dark:text-white">Search messages</h2>
             </div>
-
             <div className="p-4">
                 <SearchInput value={query} onChange={setQuery} placeholder="Search in this chat" autoFocus />
             </div>
-
             <div className="flex-1 overflow-y-auto px-2 pb-4">
-
                 {!query && (
                     <p className="px-4 pt-6 text-center text-sm text-zinc-500">
                         Type to search messages in this chat.
@@ -99,9 +91,7 @@ const SearchMessages = ({
                         </p>
                     </button>
                 ))}
-
             </div>
-
         </div>
     );
 };

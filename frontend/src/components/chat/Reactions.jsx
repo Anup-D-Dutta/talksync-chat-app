@@ -22,7 +22,6 @@ export const ReactionPicker = ({ onPick, mine, align = "left" }) => (
 
 /** Chips under a message: 👍 2  ❤️ 1 */
 export const ReactionChips = ({ reactions = [], userId, nameOf, onToggle, own }) => {
-
     if (!reactions.length) return null;
 
     const groups = new Map();

@@ -1,7 +1,6 @@
 import { toClient } from "../db/serialize.js";
 
 export default class ApiResponse {
-
     constructor(
         statusCode,
         message,
@@ -13,5 +12,4 @@ export default class ApiResponse {
         // Never leaks password hashes; keeps `_id` for the frontend
         this.data = toClient(data);
     }
-
 }

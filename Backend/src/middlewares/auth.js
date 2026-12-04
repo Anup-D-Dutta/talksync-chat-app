@@ -5,7 +5,6 @@ import { prisma } from "../config/db.js";
 import { USER_SAFE, isValidId, mapUser } from "../db/mappers.js";
 
 export const protect = asyncHandler(async (req, res, next) => {
-
     let token;
 
     if (
@@ -50,7 +49,6 @@ export const protect = asyncHandler(async (req, res, next) => {
  * so removing someone's admin role takes effect immediately.
  */
 export const requireAdmin = (req, res, next) => {
-
     if (req.user?.role !== "ADMIN") {
         return next(new ApiError(403, "Admins only."));
     }

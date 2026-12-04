@@ -5,7 +5,6 @@ const SidebarItem = ({
     badge = 0,
     vertical = true,
 }) => {
-
     const Icon = item.icon;
     const active = activeTab === item.tab;
 
@@ -37,7 +36,6 @@ const SidebarItem = ({
                     </span>
                 )}
             </button>
-
             {vertical && (
                 <span className="pointer-events-none absolute left-14 top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded-lg bg-zinc-800 px-3 py-1.5 text-xs text-white opacity-0 shadow-lg transition group-hover:opacity-100">
                     {item.label}

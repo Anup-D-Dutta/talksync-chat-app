@@ -4,7 +4,6 @@
  *  - adds `_id` next to `id` (the frontend uses `_id`, like the MongoDB version)
  */
 export const toClient = (value, depth = 0) => {
-
     if (depth > 12 || value === null || value === undefined) return value;
 
     if (value instanceof Date || Buffer.isBuffer(value)) return value;
@@ -12,7 +11,6 @@ export const toClient = (value, depth = 0) => {
     if (Array.isArray(value)) return value.map((v) => toClient(v, depth + 1));
 
     if (typeof value === "object") {
-
         // Prisma Decimal / BigInt-like objects
         if (typeof value.toJSON === "function" && value.constructor !== Object) return value;
 

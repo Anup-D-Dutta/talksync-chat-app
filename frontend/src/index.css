@@ -75,9 +75,7 @@
     }
 }
 
-/* ------------------------------------------------------------------ */
 /* Dashboard: chart color roles (validated for color-blind safety)     */
-/* ------------------------------------------------------------------ */
 .dash {
     --series-1: #257de0;   /* sent / completed  */
     --series-2: #f47230;   /* received / missed */
@@ -130,12 +128,9 @@
     to { stroke-dashoffset: 0; }
 }
 
-
-/* ================================================================== */
 /* Personalization: accent colors                                      */
 /* The whole UI is built with "indigo" classes; each accent simply     */
 /* re-points those color variables inside the app shell.               */
-/* ================================================================== */
 
 /* Remember the original indigo (used to keep the admin dashboard unchanged) */
 :root {
@@ -219,9 +214,7 @@
     --color-indigo-700: var(--accent-orig-700);
 }
 
-/* ================================================================== */
 /* Message bubbles                                                     */
-/* ================================================================== */
 
 .bubble-own {
     background: linear-gradient(135deg, var(--color-indigo-500) 0%, var(--color-indigo-600) 100%);
@@ -241,10 +234,8 @@
     background: color-mix(in oklab, var(--color-indigo-500) 30%, transparent);
 }
 
-/* ================================================================== */
 /* Chat wallpapers (driven by variables so previews always show their  */
 /* own style, whatever wallpaper is active)                             */
-/* ================================================================== */
 
 .chat-bg {
     background-color: var(--wp-color, var(--color-zinc-50));
@@ -319,9 +310,7 @@
     --wp-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%23a1a1aa' stroke-opacity='.10' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 20h22a6 6 0 0 1 6 6v10a6 6 0 0 1-6 6H24l-7 6v-6h-3a6 6 0 0 1-6-6V26a6 6 0 0 1 6-6z'/%3E%3Cpath d='M88 70c-4-6-14-4-14 4 0 7 14 14 14 14s14-7 14-14c0-8-10-10-14-4z'/%3E%3Ccircle cx='90' cy='24' r='8'/%3E%3Cpath d='M20 84l6 12 12-20'/%3E%3Cpath d='M54 56l4 4m0-4l-4 4M100 104l3 3m0-3l-3 3'/%3E%3C/g%3E%3C/svg%3E");
 }
 
-/* ================================================================== */
 /* Small polish                                                        */
-/* ================================================================== */
 
 .chat-card {
     transition: background-color 0.15s ease, transform 0.15s ease;

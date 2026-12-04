@@ -7,13 +7,8 @@ cloudinary.config({
     api_secret: ENV.CLOUDINARY_API_SECRET,
 });
 
-(async () => {
-    try {
-        const result = await cloudinary.api.ping();
-        console.log("Cloudinary Connected:", result);
-    } catch (err) {
-        console.error("Cloudinary Error:", err);
-    }
-})();
+cloudinary.api.ping()
+    .then(() => console.log("✅ Cloudinary connected"))
+    .catch((err) => console.error("Cloudinary error:", err.message || err));
 
 export default cloudinary;

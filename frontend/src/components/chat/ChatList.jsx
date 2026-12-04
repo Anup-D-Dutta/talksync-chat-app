@@ -19,12 +19,10 @@ const ChatList = ({
     pinnedIds = [],
     onTogglePin,
 }) => {
-
     const { user } = useAuth();
     const [query, setQuery] = useState("");
 
     const filtered = useMemo(() => {
-
         const q = query.trim().toLowerCase();
 
         if (!q) return chats;
@@ -36,7 +34,6 @@ const ChatList = ({
                 other?.username?.toLowerCase().includes(q)
             );
         });
-
     }, [chats, query, user?._id]);
 
     const activeNow = chats
@@ -59,13 +56,11 @@ const ChatList = ({
 
     return (
         <div className="flex h-full flex-col">
-
             <PanelHeader title="Chats">
                 <IconButton title="New chat" onClick={onNewChat}>
                     <MessageSquarePlus size={20} />
                 </IconButton>
             </PanelHeader>
-
             <SearchBar value={query} onChange={setQuery} />
 
             {/* Friends online right now */}
@@ -96,7 +91,6 @@ const ChatList = ({
             )}
 
             <div className="flex-1 space-y-0.5 overflow-y-auto px-2 pb-4">
-
                 {loading && (
                     <div className="space-y-2 p-2">
                         {[0, 1, 2, 3, 4].map((i) => (
@@ -159,9 +153,7 @@ const ChatList = ({
                         })}
                     </div>
                 ))}
-
             </div>
-
         </div>
     );
 };

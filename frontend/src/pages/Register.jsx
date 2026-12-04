@@ -9,7 +9,6 @@ import useAuth from "../hooks/useAuth";
 import AuthShell, { ErrorBox, Field, SubmitButton } from "../components/auth/AuthShell";
 
 const Register = () => {
-
     const navigate = useNavigate();
     const { login } = useAuth();
 
@@ -28,7 +27,6 @@ const Register = () => {
     const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
     const handleSubmit = async (e) => {
-
         e.preventDefault();
         setError("");
 
@@ -51,7 +49,6 @@ const Register = () => {
         }
 
         try {
-
             setLoading(true);
 
             const res = await registerUser({
@@ -65,15 +62,10 @@ const Register = () => {
             login(res.data.data.user, res.data.data.token);
             toast.success("Welcome to TalkSync!");
             navigate("/", { replace: true });
-
         } catch (err) {
-
             setError(getErrorMessage(err, "Registration failed."));
-
         } finally {
-
             setLoading(false);
-
         }
     };
 
@@ -95,9 +87,7 @@ const Register = () => {
             footer={<>Already have an account? <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400">Log in</Link></>}
         >
             <form onSubmit={handleSubmit} className="space-y-3.5" noValidate>
-
                 <ErrorBox>{error}</ErrorBox>
-
                 <Field icon={User} name="name" placeholder="Full name" autoComplete="name" value={form.name} onChange={handleChange} autoFocus />
                 <Field icon={AtSign} name="username" placeholder="Username" autoComplete="username" value={form.username} onChange={handleChange} />
                 <Field icon={Mail} type="email" name="email" placeholder="Email address" autoComplete="email" value={form.email} onChange={handleChange} />
@@ -107,7 +97,6 @@ const Register = () => {
                 <div className="pt-1">
                     <SubmitButton loading={loading} loadingText="Creating account…">Create account</SubmitButton>
                 </div>
-
             </form>
         </AuthShell>
     );

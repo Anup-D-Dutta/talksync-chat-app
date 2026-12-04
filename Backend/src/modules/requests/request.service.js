@@ -7,7 +7,6 @@ import { emitToUsers } from "../../config/socket.js";
 import { SOCKET_EVENTS } from "../../sockets/events.js";
 
 export const sendRequest = async (senderId, receiverId) => {
-
     if (!receiverId || !isValidId(receiverId)) {
         throw new ApiError(400, "A valid receiverId is required.");
     }
@@ -60,11 +59,9 @@ export const sendRequest = async (senderId, receiverId) => {
     });
 
     return request;
-
 };
 
 export const acceptRequest = async (userId, requestId) => {
-
     if (!isValidId(requestId)) {
         throw new ApiError(400, "Invalid request id.");
     }
@@ -99,7 +96,6 @@ export const acceptRequest = async (userId, requestId) => {
 };
 
 export const rejectRequest = async (userId, requestId) => {
-
     const request = await repository.findById(requestId);
 
     if (!request) {
@@ -113,17 +109,12 @@ export const rejectRequest = async (userId, requestId) => {
     await repository.deleteById(requestId);
 
     return { success: true };
-
 };
 
 export const getPendingRequests = async (userId) => {
-
     return repository.getPendingRequests(userId);
-
 };
 
 export const getPendingRequestCount = async (userId) => {
-
     return repository.countPendingRequests(userId);
-
 };

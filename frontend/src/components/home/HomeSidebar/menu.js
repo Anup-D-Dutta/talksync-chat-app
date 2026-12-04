@@ -8,5 +8,3 @@ export const topMenu = [
     // Only shown to users with role ADMIN (the server also enforces this)
     { id: 4, label: "Admin dashboard", short: "Admin", icon: ShieldCheck, tab: "dashboard", adminOnly: true },
 ];
-
-export const bottomMenu = [];

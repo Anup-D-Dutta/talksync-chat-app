@@ -33,7 +33,6 @@ export const ControlButton = ({ active = true, danger = false, label, onClick, c
 );
 
 const CallControls = ({ size = "md" }) => {
-
     const {
         call,
         micOn,
@@ -55,11 +54,9 @@ const CallControls = ({ size = "md" }) => {
 
     return (
         <div className="flex items-center justify-center gap-3 sm:gap-4">
-
             <ControlButton size={size} active={micOn} label={micOn ? "Mute" : "Unmute"} onClick={toggleMic}>
                 {micOn ? <Mic size={icon} /> : <MicOff size={icon} />}
             </ControlButton>
-
             {isVideo && hasCamera && (
                 <ControlButton size={size} active={camOn} label={camOn ? "Turn camera off" : "Turn camera on"} onClick={toggleCam}>
                     {camOn ? <Video size={icon} /> : <VideoOff size={icon} />}
@@ -86,7 +83,6 @@ const CallControls = ({ size = "md" }) => {
             <ControlButton size={size} danger label="End call" onClick={hangUp}>
                 <PhoneOff size={icon} />
             </ControlButton>
-
         </div>
     );
 };

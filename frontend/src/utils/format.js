@@ -24,7 +24,6 @@ export const formatTime = (date) =>
 
 /** "Today" / "Yesterday" / "Mon, 4 Nov" / "4 Nov 2025" */
 export const formatDay = (date) => {
-
     const d = new Date(date);
     const now = new Date();
     const yesterday = new Date();
@@ -48,7 +47,6 @@ export const formatDay = (date) => {
 
 /** Short label for lists: time today, "Yesterday", weekday, or date */
 export const formatListTime = (date) => {
-
     if (!date) return "";
 
     const d = new Date(date);
@@ -60,7 +58,6 @@ export const formatListTime = (date) => {
 export const isSameDay = (a, b) => sameDay(new Date(a), new Date(b));
 
 export const formatDuration = (seconds = 0) => {
-
     const total = Math.max(0, Math.round(seconds));
     const h = Math.floor(total / 3600);
     const m = Math.floor((total % 3600) / 60);
@@ -73,7 +70,6 @@ export const formatDuration = (seconds = 0) => {
 
 /** Human duration for call logs: "45 sec", "3 min 12 sec" */
 export const formatCallDuration = (seconds = 0) => {
-
     const total = Math.round(seconds);
     const m = Math.floor(total / 60);
     const s = total % 60;
@@ -87,7 +83,6 @@ export const isCallMessage = (message) =>
     message?.type === "videoCall" || message?.type === "audioCall";
 
 export const callStatusText = (message, ownMessage) => {
-
     const status = message?.call?.status;
 
     switch (status) {
@@ -106,7 +101,6 @@ export const callStatusText = (message, ownMessage) => {
 
 /** Text shown under a chat name in the sidebar */
 export const messagePreview = (message, userId) => {
-
     if (!message) return "";
 
     if (message.isDeleted) return "This message was deleted";
@@ -129,12 +123,8 @@ export const messagePreview = (message, userId) => {
     return message.content || "";
 };
 
-export const hasReadBy = (message, userId) =>
-    message?.readBy?.some((r) => idOf(r) === userId);
-
 /** Read by anyone other than the sender */
 export const isReadByOthers = (message) => {
-
     const senderId = idOf(message?.sender);
 
     return !!message?.readBy?.some((r) => idOf(r) !== senderId);
@@ -142,7 +132,6 @@ export const isReadByOthers = (message) => {
 
 /** "last seen today at 5:30 PM" / "last seen yesterday" / "last seen 3 Dec" */
 export const lastSeenText = (date) => {
-
     if (!date) return "Offline";
 
     const d = new Date(date);

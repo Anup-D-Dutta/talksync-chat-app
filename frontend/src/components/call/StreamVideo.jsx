@@ -2,11 +2,9 @@ import { useEffect, useRef } from "react";
 
 /** <video> bound to a MediaStream */
 const StreamVideo = ({ stream, muted = false, mirror = false, className = "" }) => {
-
     const ref = useRef(null);
 
     useEffect(() => {
-
         const video = ref.current;
 
         if (!video) return;
@@ -18,7 +16,6 @@ const StreamVideo = ({ stream, muted = false, mirror = false, className = "" }) 
         if (stream) {
             video.play().catch(() => { });
         }
-
     }, [stream]);
 
     return (

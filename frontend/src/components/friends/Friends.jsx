@@ -18,7 +18,6 @@ const Friends = ({
     onNewChat,
     onlineUsers = [],
 }) => {
-
     const { call, startCall } = useCall();
 
     const [friends, setFriends] = useState([]);
@@ -26,7 +25,6 @@ const Friends = ({
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-
         const load = async () => {
             try {
                 const res = await getFriends();
@@ -44,7 +42,6 @@ const Friends = ({
         socket.on(SOCKET_EVENTS.REQUEST_ACCEPTED, load);
 
         return () => socket.off(SOCKET_EVENTS.REQUEST_ACCEPTED, load);
-
     }, []);
 
     const filtered = useMemo(() => {
@@ -81,13 +78,11 @@ const Friends = ({
 
     return (
         <div className="flex h-full flex-col">
-
             <PanelHeader title="Friends">
                 <IconButton title="Add friend" onClick={onNewChat}>
                     <UserPlus size={20} />
                 </IconButton>
             </PanelHeader>
-
             <FriendSearch value={query} onSearch={setQuery} />
 
             <FriendList
@@ -100,7 +95,6 @@ const Friends = ({
                 onCall={handleCall}
                 onFindPeople={onNewChat}
             />
-
         </div>
     );
 };

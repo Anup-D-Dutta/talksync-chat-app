@@ -38,7 +38,6 @@ const ChatHeader = ({
     onClearChat,
     onDeleteChat,
 }) => {
-
     const { user } = useAuth();
     const [showMenu, setShowMenu] = useState(false);
 
@@ -63,9 +62,7 @@ const ChatHeader = ({
 
     return (
         <header className="relative z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-zinc-200 bg-white/80 px-2 backdrop-blur sm:px-4 dark:border-zinc-800 dark:bg-zinc-900/80">
-
             <div className="flex min-w-0 items-center gap-1">
-
                 <button
                     type="button"
                     onClick={onBack}
@@ -74,7 +71,6 @@ const ChatHeader = ({
                 >
                     <ArrowLeft size={20} />
                 </button>
-
                 <button
                     type="button"
                     onClick={onShowProfile}
@@ -88,11 +84,8 @@ const ChatHeader = ({
                         <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{status}</p>
                     </div>
                 </button>
-
             </div>
-
             <div className="flex shrink-0 items-center">
-
                 {canCall && (
                     <>
                         <HeaderButton title={inCall ? "You're already in a call" : "Voice call"} onClick={onVoiceCall} disabled={inCall}>
@@ -107,13 +100,10 @@ const ChatHeader = ({
                 <HeaderButton title="Search messages" onClick={onSearch}>
                     <Search size={19} />
                 </HeaderButton>
-
                 <HeaderButton title="More" trigger onClick={() => setShowMenu((s) => !s)}>
                     <EllipsisVertical size={19} />
                 </HeaderButton>
-
             </div>
-
             {showMenu && (
                 <ChatMenu
                     onDismiss={() => setShowMenu(false)}
@@ -124,7 +114,6 @@ const ChatHeader = ({
                     onDelete={runAndClose(onDeleteChat)}
                 />
             )}
-
         </header>
     );
 };

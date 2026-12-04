@@ -5,7 +5,6 @@ import useCall from "../../context/CallContext";
 
 /** Outgoing call: shows your camera preview while it rings */
 const CallingScreen = () => {
-
     const { call, localStream, camOn } = useCall();
 
     if (!call || call.direction !== "outgoing") return null;
@@ -15,7 +14,6 @@ const CallingScreen = () => {
 
     return (
         <div className="fixed inset-0 z-[60] flex flex-col bg-zinc-950 text-white animate-fade-in">
-
             {showPreview && (
                 <>
                     <StreamVideo
@@ -33,14 +31,11 @@ const CallingScreen = () => {
             )}
 
             <div className="relative flex flex-1 flex-col items-center justify-center px-6">
-
                 <div className="relative">
                     <span className="absolute inset-0 rounded-full bg-indigo-500/30 animate-ping-slow" />
                     <Avatar src={call.peer?.avatar} name={call.peer?.name} size={120} ring />
                 </div>
-
                 <h1 className="mt-6 text-3xl font-semibold">{call.peer?.name}</h1>
-
                 <p className="mt-2 flex items-center gap-2 text-zinc-300">
                     <span className="inline-flex gap-1">
                         <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-zinc-300 [animation-delay:-0.3s]" />
@@ -49,17 +44,13 @@ const CallingScreen = () => {
                     </span>
                     {statusText}
                 </p>
-
                 <p className="mt-1 text-sm text-zinc-400">
                     {call.type === "video" ? "Video call" : "Voice call"}
                 </p>
-
             </div>
-
             <div className="relative pb-12 pt-6">
                 <CallControls />
             </div>
-
         </div>
     );
 };

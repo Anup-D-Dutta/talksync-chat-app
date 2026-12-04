@@ -11,7 +11,6 @@ import { updateAvatar, updateProfile } from "../../api/user.api";
 import { getErrorMessage } from "../../api/axios";
 
 const ProfilePanel = () => {
-
     const { user, logout, setUser } = useAuth();
     const navigate = useNavigate();
     const fileInputRef = useRef(null);
@@ -27,7 +26,6 @@ const ProfilePanel = () => {
     };
 
     async function handleAvatarChange(e) {
-
         const file = e.target.files?.[0];
         e.target.value = "";
 
@@ -53,7 +51,6 @@ const ProfilePanel = () => {
     }
 
     async function saveProfile(e) {
-
         e.preventDefault();
 
         try {
@@ -71,13 +68,10 @@ const ProfilePanel = () => {
 
     return (
         <div className="flex h-full flex-col">
-
             <PanelHeader title="Profile & settings" />
 
             <div className="flex-1 overflow-y-auto">
-
                 <div className="flex flex-col items-center px-6 pb-6 pt-4">
-
                     <input
                         type="file"
                         hidden
@@ -104,16 +98,13 @@ const ProfilePanel = () => {
                             <Camera size={18} />
                         </button>
                     </div>
-
                     {!editing && (
                         <>
                             <h2 className="mt-4 text-2xl font-bold text-zinc-900 dark:text-white">{user?.name}</h2>
                             <p className="mt-0.5 flex items-center gap-1 text-zinc-500"><AtSign size={14} />{user?.username}</p>
                         </>
                     )}
-
                 </div>
-
                 {editing ? (
                     <form onSubmit={saveProfile} className="space-y-4 px-6">
                         <label className="block">
@@ -159,7 +150,6 @@ const ProfilePanel = () => {
                     </form>
                 ) : (
                     <div className="space-y-3 px-4">
-
                         <div className="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-800/60">
                             <div className="flex items-center justify-between">
                                 <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">About</h3>
@@ -177,7 +167,6 @@ const ProfilePanel = () => {
                                 {user?.bio || "Hey there! I am using TalkSync."}
                             </p>
                         </div>
-
                         <div className="flex items-center gap-3 rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-800/60">
                             <Mail size={18} className="text-zinc-400" />
                             <div className="min-w-0">
@@ -185,16 +174,12 @@ const ProfilePanel = () => {
                                 <p className="truncate text-zinc-800 dark:text-zinc-200">{user?.email}</p>
                             </div>
                         </div>
-
                         <div className="pt-3">
                             <SettingsSection />
                         </div>
-
                     </div>
                 )}
-
             </div>
-
             <div className="p-4">
                 <button
                     onClick={handleLogout}
@@ -203,7 +188,6 @@ const ProfilePanel = () => {
                     <LogOut size={18} /> Log out
                 </button>
             </div>
-
         </div>
     );
 };

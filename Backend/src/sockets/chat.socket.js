@@ -30,7 +30,6 @@ const broadcastOnlineUsers = (io) => {
 const toSafeAck = (ack) => (typeof ack === "function" ? ack : () => { });
 
 const logCall = async (call, status) => {
-
     const duration = call.acceptedAt
         ? (Date.now() - call.acceptedAt) / 1000
         : 0;
@@ -52,7 +51,6 @@ const logCall = async (call, status) => {
  * Finish a call: notify both sides, free both users, write the call log.
  */
 const finishCall = (io, call, status, reason) => {
-
     if (!activeCalls.has(call.callId)) return;
 
     clearTimeout(call.timer);
@@ -70,7 +68,6 @@ const finishCall = (io, call, status, reason) => {
 };
 
 const getCallForUser = (callId, userId) => {
-
     const call = activeCalls.get(callId);
 
     if (!call) return null;
@@ -85,7 +82,6 @@ const getCallForUser = (callId, userId) => {
  * that is in the call if we know it, otherwise their user room.
  */
 const otherPartyTarget = (call, userId) => {
-
     if (userId === call.callerId) {
         return call.receiverSocket || call.receiverId;
     }
@@ -104,7 +100,6 @@ let ioRef = null;
  * ends any call they're in and closes all their connections.
  */
 export const disconnectUser = (userId) => {
-
     const id = String(userId);
 
     if (!ioRef) return;
@@ -120,14 +115,11 @@ export const disconnectUser = (userId) => {
 };
 
 export const registerChatEvents = (io) => {
-
     ioRef = io;
 
     // ---------- Authentication ----------
     io.use((socket, next) => {
-
         try {
-
             const header = socket.handshake.headers?.authorization;
 
             const token =
@@ -151,17 +143,12 @@ export const registerChatEvents = (io) => {
                     next();
                 })
                 .catch(() => next(new Error("Unauthorized")));
-
         } catch {
-
             next(new Error("Unauthorized"));
-
         }
-
     });
 
     io.on(E.CONNECTION, (socket) => {
-
         const userId = socket.userId;
 
         // SECURITY: drop clients that flood the server with events
@@ -202,19 +189,15 @@ export const registerChatEvents = (io) => {
         // SECURITY: only members may join a chat room (otherwise anyone could
         // listen to typing events of any chat by guessing its id)
         socket.on(E.JOIN_CHAT, async (chatId) => {
-
             try {
-
                 if (!chatId || !isValidId(String(chatId))) return;
 
                 const isMember = await isChatMember(String(chatId), userId);
 
                 if (isMember) socket.join(String(chatId));
-
             } catch {
                 /* ignore */
             }
-
         });
 
         socket.on(E.LEAVE_CHAT, (chatId) => {
@@ -239,11 +222,9 @@ export const registerChatEvents = (io) => {
          * ack: { ok: true, callId } | { ok: false, reason, message }
          */
         socket.on(E.CALL_USER, async (payload = {}, ack) => {
-
             const reply = toSafeAck(ack);
 
             try {
-
                 const receiverId = String(payload.receiverId || "");
                 const chatId = String(payload.chatId || "");
                 const type = payload.type === "audio" ? "audio" : "video";
@@ -323,18 +304,13 @@ export const registerChatEvents = (io) => {
                 });
 
                 reply({ ok: true, callId: call.callId });
-
             } catch (err) {
-
                 console.error("CALL_USER error:", err.message);
                 reply({ ok: false, reason: "error", message: "Could not start the call." });
-
             }
-
         });
 
         socket.on(E.CALL_ACCEPTED, ({ callId } = {}) => {
-
             const call = activeCalls.get(callId);
 
             if (!call || call.receiverId !== userId || call.acceptedAt) return;
@@ -348,21 +324,17 @@ export const registerChatEvents = (io) => {
 
             // Close the ringing screen on the receiver's other tabs/devices
             socket.to(userId).emit(E.CALL_ENDED, { callId, reason: "answered_elsewhere" });
-
         });
 
         socket.on(E.CALL_REJECTED, ({ callId } = {}) => {
-
             const call = activeCalls.get(callId);
 
             if (!call || call.receiverId !== userId || call.acceptedAt) return;
 
             finishCall(io, call, "rejected", "rejected");
-
         });
 
         socket.on(E.CALL_ENDED, ({ callId } = {}) => {
-
             const call = getCallForUser(callId, userId);
 
             if (!call) return;
@@ -376,12 +348,10 @@ export const registerChatEvents = (io) => {
             }
 
             finishCall(io, call, "rejected", "rejected");
-
         });
 
         // Mic / camera on-off so the other side can show it
         socket.on(E.CALL_MEDIA_STATE, ({ callId, audio, video } = {}) => {
-
             const call = getCallForUser(callId, userId);
 
             if (!call) return;
@@ -391,43 +361,35 @@ export const registerChatEvents = (io) => {
                 audio: !!audio,
                 video: !!video,
             });
-
         });
 
         // ---------- WebRTC signaling ----------
         socket.on(E.RTC_OFFER, ({ callId, offer } = {}) => {
-
             const call = getCallForUser(callId, userId);
 
             if (!call || !offer) return;
 
             io.to(otherPartyTarget(call, userId)).emit(E.RTC_OFFER, { callId, offer, from: userId });
-
         });
 
         socket.on(E.RTC_ANSWER, ({ callId, answer } = {}) => {
-
             const call = getCallForUser(callId, userId);
 
             if (!call || !answer) return;
 
             io.to(otherPartyTarget(call, userId)).emit(E.RTC_ANSWER, { callId, answer, from: userId });
-
         });
 
         socket.on(E.ICE_CANDIDATE, ({ callId, candidate } = {}) => {
-
             const call = getCallForUser(callId, userId);
 
             if (!call || !candidate) return;
 
             io.to(otherPartyTarget(call, userId)).emit(E.ICE_CANDIDATE, { callId, candidate, from: userId });
-
         });
 
         // ---------- Disconnect ----------
         socket.on(E.DISCONNECT, () => {
-
             const sockets = onlineUsers.get(userId);
 
             sockets?.delete(socket.id);
@@ -444,14 +406,12 @@ export const registerChatEvents = (io) => {
             const call = callId && activeCalls.get(callId);
 
             if (call) {
-
                 const wasInCall =
                     call.callerSocket === socket.id ||
                     call.receiverSocket === socket.id ||
                     !isOnline(userId);
 
                 if (wasInCall) {
-
                     if (call.acceptedAt) {
                         finishCall(io, call, "completed", "disconnected");
                     } else if (userId === call.callerId) {
@@ -459,13 +419,8 @@ export const registerChatEvents = (io) => {
                     } else {
                         finishCall(io, call, "missed", "no_answer");
                     }
-
                 }
-
             }
-
         });
-
     });
-
 };

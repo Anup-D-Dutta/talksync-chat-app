@@ -14,7 +14,6 @@ const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
  * file: initial File for image mode
  */
 const StatusComposer = ({ mode, file: initialFile, onClose, onPosted }) => {
-
     const [text, setText] = useState("");
     const [background, setBackground] = useState(() => Math.floor(Math.random() * STATUS_BACKGROUNDS.length));
     const [font, setFont] = useState("sans");
@@ -52,7 +51,6 @@ const StatusComposer = ({ mode, file: initialFile, onClose, onPosted }) => {
     };
 
     const post = async () => {
-
         if (posting) return;
 
         try {
@@ -72,7 +70,6 @@ const StatusComposer = ({ mode, file: initialFile, onClose, onPosted }) => {
             toast.success("Status posted · visible to friends for 24 hours", { icon: "✨" });
             onPosted?.(res.data.data);
             onClose();
-
         } catch (err) {
             toast.error(getErrorMessage(err, "Couldn't post your status."));
         } finally {
@@ -89,13 +86,11 @@ const StatusComposer = ({ mode, file: initialFile, onClose, onPosted }) => {
                 className="relative flex h-full w-full max-w-md flex-col overflow-hidden md:h-[92vh] md:rounded-3xl md:shadow-2xl"
                 style={{ background: mode === "text" ? STATUS_BACKGROUNDS[background] : "#000" }}
             >
-
                 {/* Toolbar */}
                 <div className="relative z-10 flex items-center justify-between p-4">
                     <button onClick={onClose} disabled={posting} className="flex h-10 w-10 items-center justify-center rounded-full bg-black/20 backdrop-blur hover:bg-black/30" aria-label="Close">
                         <X size={22} />
                     </button>
-
                     {mode === "text" && (
                         <div className="flex items-center gap-2">
                             <div className="relative">
@@ -138,7 +133,6 @@ const StatusComposer = ({ mode, file: initialFile, onClose, onPosted }) => {
                         </div>
                     )}
                 </div>
-
                 {/* Body */}
                 {mode === "text" ? (
                     <div className="flex flex-1 items-center justify-center px-8">

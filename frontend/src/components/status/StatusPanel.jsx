@@ -35,7 +35,6 @@ const Row = ({ group, onOpen }) => {
 };
 
 const StatusPanel = ({ onUnseenChange }) => {
-
     const { user } = useAuth();
 
     const [feed, setFeed] = useState({ mine: [], recent: [], viewed: [] });
@@ -58,7 +57,6 @@ const StatusPanel = ({ onUnseenChange }) => {
     }, []);
 
     useEffect(() => {
-
         load();
 
         const schedule = () => {
@@ -113,7 +111,6 @@ const StatusPanel = ({ onUnseenChange }) => {
 
     return (
         <div className="flex h-full flex-col">
-
             <PanelHeader title="Status">
                 <IconButton title="Text status" onClick={() => setComposer({ mode: "text" })}>
                     <Type size={19} />
@@ -122,7 +119,6 @@ const StatusPanel = ({ onUnseenChange }) => {
                     <ImagePlus size={19} />
                 </IconButton>
             </PanelHeader>
-
             <input
                 ref={fileRef}
                 type="file"
@@ -136,7 +132,6 @@ const StatusPanel = ({ onUnseenChange }) => {
             />
 
             <div className="flex-1 overflow-y-auto px-2 pb-6">
-
                 {/* My status */}
                 <div className="flex items-center gap-3 rounded-2xl px-3 py-2">
                     <button
@@ -173,7 +168,6 @@ const StatusPanel = ({ onUnseenChange }) => {
                         </button>
                     )}
                 </div>
-
                 {/* Quick create cards */}
                 {feed.mine.length === 0 && !loading && (
                     <div className="mx-3 mb-2 mt-1 grid grid-cols-2 gap-2">
@@ -234,7 +228,6 @@ const StatusPanel = ({ onUnseenChange }) => {
                     🔒 Only your friends can see your status. Updates disappear after 24 hours.
                 </p>
             </div>
-
             {viewer && (
                 <StatusViewer
                     groups={viewer.own ? [{ user, statuses: feed.mine }] : viewer.groups}

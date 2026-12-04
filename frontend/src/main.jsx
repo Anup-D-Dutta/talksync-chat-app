@@ -16,15 +16,10 @@ registerServiceWorker();
 ReactDOM.createRoot(
     document.getElementById("root")
 ).render(
-
     <ThemeProvider>
-
         <SettingsProvider>
-
         <AuthProvider>
-
             <CallProvider>
-
                 <AppRoutes />
 
                 <InstallBanner />
@@ -41,13 +36,8 @@ ReactDOM.createRoot(
                         },
                     }}
                 />
-
             </CallProvider>
-
         </AuthProvider>
-
         </SettingsProvider>
-
     </ThemeProvider>
-
 );

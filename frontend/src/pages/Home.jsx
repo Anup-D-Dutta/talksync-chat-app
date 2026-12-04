@@ -66,7 +66,6 @@ const EmptyState = ({ onNewChat }) => (
 );
 
 const Home = () => {
-
     const { user, setUser } = useAuth();
     const { settings } = useSettings();
     const settingsRef = useRef(settings);
@@ -131,7 +130,6 @@ const Home = () => {
     }, []);
 
     useEffect(() => {
-
         loadChats();
         loadNotificationCount();
 
@@ -146,13 +144,11 @@ const Home = () => {
         socket.on("connect", onConnect);
 
         return () => socket.off("connect", onConnect);
-
     }, [loadChats, loadNotificationCount]);
 
     /* ---------------- Realtime sidebar updates ---------------- */
 
     useEffect(() => {
-
         const updateChat = (chatId, fn) =>
             setChats((prev) => prev.map((c) => (c._id === chatId ? fn(c) : c)));
 
@@ -173,7 +169,6 @@ const Home = () => {
         };
 
         const onMessage = (message) => {
-
             const chatId = idOf(message.chat);
             const fromOther = idOf(message.sender) !== user._id;
 
@@ -201,7 +196,6 @@ const Home = () => {
             }
 
             setChats((prev) => {
-
                 return sortChats(
                     prev.map((c) =>
                         c._id !== chatId
@@ -288,13 +282,11 @@ const Home = () => {
             socket.off(SOCKET_EVENTS.NEW_REQUEST, onNewRequest);
             socket.off(SOCKET_EVENTS.REQUEST_ACCEPTED, onRequestAccepted);
         };
-
     }, [user._id, loadChats, loadNotificationCount]);
 
     /* ---------------- Status badge ---------------- */
 
     useEffect(() => {
-
         let timer;
 
         const refresh = () => {
@@ -342,7 +334,6 @@ const Home = () => {
     /* ---------------- Actions ---------------- */
 
     const selectChat = useCallback((chat) => {
-
         if (!chat?._id) return;
 
         setChats((prev) =>
@@ -353,7 +344,6 @@ const Home = () => {
         setActiveTab("chats");
         setRightPanel(null);
         setHighlightId(null);
-
     }, []);
 
     const selectChatRef = useRef(selectChat);
@@ -395,7 +385,6 @@ const Home = () => {
     };
 
     const handleClearChat = async () => {
-
         if (!selectedChat) return;
 
         if (!window.confirm("Clear all messages in this chat? This can't be undone.")) return;
@@ -413,7 +402,6 @@ const Home = () => {
     };
 
     const handleDeleteChat = async () => {
-
         if (!selectedChat) return;
 
         if (!window.confirm("Delete this chat and all its messages for both of you?")) return;
@@ -474,7 +462,6 @@ const Home = () => {
             handleNotification={() => setOpenNotification(true)}
             hideMobileNav={showConversation}
         >
-
             {/* Admin dashboard: only rendered for admins (the API also checks) */}
             {isAdminView && <Dashboard />}
 
@@ -514,7 +501,6 @@ const Home = () => {
 
                 {activeTab === "profile" && <ProfilePanel />}
             </section>
-
             {/* Conversation */}
             <main className={`${isAdminView ? "hidden" : showConversation ? "flex" : "hidden md:flex"} min-w-0 flex-1`}>
                 {showConversation ? (
@@ -539,11 +525,9 @@ const Home = () => {
                     <EmptyState onNewChat={() => setOpenNewChat(true)} />
                 )}
             </main>
-
             {/* Right panel: drawer on smaller screens, column on wide ones */}
             {showConversation && rightPanel && (
                 <aside className="fixed inset-0 z-40 border-zinc-200 md:inset-y-0 md:left-auto md:w-[360px] md:border-l md:shadow-2xl xl:static xl:z-auto xl:w-[340px] xl:shrink-0 xl:shadow-none dark:border-zinc-800">
-
                     {rightPanel === "contact" && (
                         <ContactInfo
                             user={receiver}
@@ -571,7 +555,6 @@ const Home = () => {
                             }}
                         />
                     )}
-
                 </aside>
             )}
 
@@ -591,7 +574,6 @@ const Home = () => {
             />
 
             <CallOverlay />
-
         </HomeLayout>
     );
 };

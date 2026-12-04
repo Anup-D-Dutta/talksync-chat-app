@@ -6,7 +6,6 @@
  */
 
 export const securityHeaders = (req, res, next) => {
-
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
     res.setHeader("Referrer-Policy", "no-referrer");
@@ -28,7 +27,6 @@ export const securityHeaders = (req, res, next) => {
  * to bypass login or read other users' data.
  */
 const clean = (value, depth = 0) => {
-
     if (depth > 10) return undefined;
 
     if (Array.isArray(value)) {
@@ -50,7 +48,6 @@ const clean = (value, depth = 0) => {
 };
 
 export const sanitizeBody = (req, res, next) => {
-
     if (req.body && typeof req.body === "object") {
         req.body = clean(req.body);
     }
@@ -69,7 +66,6 @@ export const sanitizeBody = (req, res, next) => {
  * rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: "..." })
  */
 export const rateLimit = ({ windowMs, max, message, keyPrefix = "" }) => {
-
     const hits = new Map(); // key -> { count, resetAt }
 
     // Clean up old entries so memory doesn't grow forever
@@ -81,7 +77,6 @@ export const rateLimit = ({ windowMs, max, message, keyPrefix = "" }) => {
     }, Math.min(windowMs, 60 * 1000)).unref();
 
     return (req, res, next) => {
-
         const key = keyPrefix + (req.ip || req.socket?.remoteAddress || "unknown");
         const now = Date.now();
 

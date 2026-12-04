@@ -10,12 +10,10 @@ const trimPunctuation = (url) => {
 };
 
 const Linkify = ({ text = "", own }) => {
-
     const parts = [];
     let last = 0;
 
     for (const match of text.matchAll(URL_RE)) {
-
         const [raw] = match;
         const [url, trailing] = trimPunctuation(raw);
         const href = url.startsWith("http") ? url : `https://${url}`;

@@ -6,7 +6,6 @@ import socket from "../socket/socket";
 export const AuthContext = createContext(null);
 
 const connectSocket = () => {
-
     // Re-read the token on every connect (see socket.js auth callback)
     if (socket.connected) socket.disconnect();
 
@@ -14,38 +13,28 @@ const connectSocket = () => {
 };
 
 export const AuthProvider = ({ children }) => {
-
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-
         const loadUser = async () => {
-
             if (!localStorage.getItem("token")) {
                 setLoading(false);
                 return;
             }
 
             try {
-
                 const res = await getProfile();
 
                 setUser(res.data.data);
 
                 connectSocket();
-
             } catch {
-
                 localStorage.removeItem("token");
                 setUser(null);
-
             } finally {
-
                 setLoading(false);
-
             }
-
         };
 
         loadUser();
@@ -74,31 +63,25 @@ export const AuthProvider = ({ children }) => {
             socket.off("account_updated", onAccountUpdated);
             socket.disconnect();
         };
-
     }, []);
 
     const login = (userData, token) => {
-
         localStorage.setItem("token", token);
 
         setUser(userData);
 
         connectSocket();
-
     };
 
     const logout = () => {
-
         socket.disconnect();
 
         localStorage.removeItem("token");
 
         setUser(null);
-
     };
 
     return (
-
         <AuthContext.Provider
             value={{
                 user,
@@ -110,7 +93,5 @@ export const AuthProvider = ({ children }) => {
         >
             {children}
         </AuthContext.Provider>
-
     );
-
 };

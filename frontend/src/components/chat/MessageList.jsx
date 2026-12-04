@@ -22,7 +22,6 @@ const MessageList = ({
     onOpenImage,
     nameOf,
 }) => {
-
     const scrollRef = useRef(null);
     const nearBottomRef = useRef(true);
     const lastCountRef = useRef(0);
@@ -34,7 +33,6 @@ const MessageList = ({
     }, [chatId]);
 
     useLayoutEffect(() => {
-
         const el = scrollRef.current;
 
         if (!el) return;
@@ -51,7 +49,6 @@ const MessageList = ({
         }
 
         lastCountRef.current = messages.length;
-
     }, [messages, currentUser?._id]);
 
     // Keep the typing indicator visible
@@ -74,7 +71,6 @@ const MessageList = ({
             onScroll={onScroll}
             className="chat-bg flex-1 overflow-y-auto px-3 py-4 sm:px-6"
         >
-
             {loading && (
                 <div className="space-y-3">
                     {[60, 40, 70, 35, 55].map((w, i) => (
@@ -96,7 +92,6 @@ const MessageList = ({
             )}
 
             {!loading && messages.map((message, index) => {
-
                 const prev = messages[index - 1];
                 const next = messages[index + 1];
                 const own = idOf(message.sender) === currentUser?._id;
@@ -115,7 +110,6 @@ const MessageList = ({
 
                 return (
                     <div key={message._id} id={`msg-${message._id}`} className="scroll-mt-24">
-
                         {newDay && (
                             <div className="sticky top-0 z-10 my-4 flex justify-center">
                                 <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-zinc-500 shadow-sm backdrop-blur dark:bg-zinc-800/90 dark:text-zinc-400">
@@ -142,7 +136,6 @@ const MessageList = ({
                                 nameOf={nameOf}
                             />
                         </div>
-
                     </div>
                 );
             })}
@@ -156,7 +149,6 @@ const MessageList = ({
                     </div>
                 </div>
             )}
-
         </div>
     );
 };

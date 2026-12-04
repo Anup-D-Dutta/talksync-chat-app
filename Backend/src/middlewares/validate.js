@@ -4,9 +4,7 @@
  * so only expected data reaches the database.
  */
 export const validate = (schema) => {
-
     return (req, res, next) => {
-
         const { error, value } = schema.validate(req.body ?? {}, {
             abortEarly: true,
             stripUnknown: true,
@@ -24,5 +22,4 @@ export const validate = (schema) => {
 
         next();
     };
-
 };

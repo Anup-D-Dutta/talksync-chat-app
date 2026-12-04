@@ -7,7 +7,6 @@ import { formatDay, formatTime } from "../../utils/format";
  * Full-screen photo viewer. images: [{ url, caption, sender, createdAt, id }]
  */
 const ImageLightbox = ({ images = [], startIndex = 0, onClose }) => {
-
     const [index, setIndex] = useState(startIndex);
     const [zoom, setZoom] = useState(false);
 
@@ -34,7 +33,6 @@ const ImageLightbox = ({ images = [], startIndex = 0, onClose }) => {
 
     return (
         <div className="fixed inset-0 z-[80] flex flex-col bg-zinc-950/95 text-white backdrop-blur-sm animate-fade-in" onClick={onClose}>
-
             <div className="flex items-center justify-between gap-3 p-4" onClick={(e) => e.stopPropagation()}>
                 <div className="flex min-w-0 items-center gap-3">
                     <Avatar src={image.sender?.avatar?.url} name={image.sender?.name} size={40} />
@@ -55,9 +53,7 @@ const ImageLightbox = ({ images = [], startIndex = 0, onClose }) => {
                     </button>
                 </div>
             </div>
-
             <div className="relative flex min-h-0 flex-1 items-center justify-center px-4" onClick={(e) => e.stopPropagation()}>
-
                 {index > 0 && (
                     <button onClick={() => setIndex(index - 1)} className="absolute left-3 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Previous">
                         <ChevronLeft size={26} />
@@ -74,14 +70,12 @@ const ImageLightbox = ({ images = [], startIndex = 0, onClose }) => {
                         draggable={false}
                     />
                 </div>
-
                 {index < images.length - 1 && (
                     <button onClick={() => setIndex(index + 1)} className="absolute right-3 z-10 flex h-12 w-12 items-center justify-center rounded-full bg-white/10 hover:bg-white/20" aria-label="Next">
                         <ChevronRight size={26} />
                     </button>
                 )}
             </div>
-
             <div className="p-4 text-center" onClick={(e) => e.stopPropagation()}>
                 {image.caption && <p className="mx-auto max-w-2xl whitespace-pre-wrap text-sm text-zinc-200">{image.caption}</p>}
                 {images.length > 1 && <p className="mt-1 text-xs text-zinc-500">{index + 1} / {images.length}</p>}

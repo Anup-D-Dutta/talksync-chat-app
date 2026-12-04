@@ -15,7 +15,6 @@ const isMember = (chat, userId) =>
  * Create or return an existing private chat
  */
 export const createPrivateChat = async (userId, receiverId) => {
-
     if (!receiverId || !isValidId(receiverId)) {
         throw new ApiError(400, "A valid receiverId is required.");
     }
@@ -44,15 +43,11 @@ export const createPrivateChat = async (userId, receiverId) => {
 
     return repository.findById(chat._id);
 };
-/**
- * Create group chat
- */
 export const createGroupChat = async (
     userId,
     name,
     members = []
 ) => {
-
     if (!name?.trim()) {
         throw new ApiError(400, "Group name is required.");
     }
@@ -98,11 +93,7 @@ export const createGroupChat = async (
     return await repository.findById(chat._id);
 };
 
-/**
- * Get all chats of a user
- */
 export const getMyChats = async (userId) => {
-
     const chats = await repository.findUserChats(userId);
 
     if (!chats.length) return [];
@@ -127,14 +118,12 @@ export const getMyChats = async (userId) => {
         ...chat,
         unreadCount: unread.get(chat._id) || 0,
     }));
-
 };
 
 /**
  * Get chat details (members only)
  */
 export const getChatDetails = async (userId, chatId) => {
-
     const chat = await repository.findById(chatId);
 
     if (!chat) {
@@ -154,7 +143,6 @@ export const getChatDetails = async (userId, chatId) => {
  * Group chat: only the admin.
  */
 export const deleteChat = async (userId, chatId) => {
-
     const chat = await repository.findById(chatId);
 
     if (!chat) {
@@ -177,15 +165,11 @@ export const deleteChat = async (userId, chatId) => {
     return { success: true };
 };
 
-/**
- * Rename group
- */
 export const renameGroup = async (
     userId,
     chatId,
     name
 ) => {
-
     const chat = await repository.findGroupChat(chatId);
 
     if (!chat) {
@@ -206,15 +190,11 @@ export const renameGroup = async (
     return repository.renameGroup(chatId, name.trim());
 };
 
-/**
- * Add members
- */
 export const addMembers = async (
     userId,
     chatId,
     members
 ) => {
-
     const chat = await repository.findGroupChat(chatId);
 
     if (!chat) {
@@ -241,15 +221,11 @@ export const addMembers = async (
     return repository.addMembers(chatId, members);
 };
 
-/**
- * Remove member
- */
 export const removeMember = async (
     userId,
     chatId,
     memberId
 ) => {
-
     const chat = await repository.findGroupChat(chatId);
 
     if (!chat) {
@@ -273,14 +249,10 @@ export const removeMember = async (
     return repository.removeMember(chatId, memberId);
 };
 
-/**
- * Leave group
- */
 export const leaveGroup = async (
     userId,
     chatId
 ) => {
-
     const chat = await repository.findGroupChat(chatId);
 
     if (!chat) {
@@ -295,32 +267,4 @@ export const leaveGroup = async (
     }
 
     return repository.leaveGroup(chatId, userId);
-};
-
-/**
- * Delete group
- */
-export const deleteGroup = async (
-    userId,
-    chatId
-) => {
-
-    const chat = await repository.findGroupChat(chatId);
-
-    if (!chat) {
-        throw new ApiError(404, "Group not found.");
-    }
-
-    if (chat.admin._id.toString() !== userId.toString()) {
-        throw new ApiError(
-            403,
-            "Only the group admin can delete the group."
-        );
-    }
-
-    await repository.deleteById(chatId);
-
-    return {
-        success: true,
-    };
 };

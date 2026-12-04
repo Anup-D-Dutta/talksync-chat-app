@@ -1,5 +1,4 @@
 export const SOCKET_EVENTS = {
-
     // Connection
     SETUP: "setup",
     CONNECTED: "connected",

@@ -17,7 +17,6 @@ const notExpired = () => ({ expiresAt: { gt: new Date() } });
 
 /** Shape sent to the client (view count only for the owner) */
 const toClient = (status, viewerId) => {
-
     const own = status.userId === String(viewerId);
 
     return {
@@ -57,10 +56,7 @@ const create = (userId, data) =>
         },
     });
 
-/* ------------------------------------------------------------------ */
-
 export const createTextStatus = async (userId, { text, background, font } = {}) => {
-
     if (typeof text !== "string" || !text.trim()) {
         throw new ApiError(400, "Write something for your status.");
     }
@@ -88,7 +84,6 @@ export const createTextStatus = async (userId, { text, background, font } = {}) 
 };
 
 export const createImageStatus = async (userId, file, { caption } = {}) => {
-
     if (!file?.buffer?.length) {
         throw new ApiError(400, "Choose a photo for your status.");
     }
@@ -124,7 +119,6 @@ export const createImageStatus = async (userId, file, { caption } = {}) => {
  * Friends with unseen updates come first.
  */
 export const getFeed = async (userId) => {
-
     const me = String(userId);
     const friends = await userRepository.getFriendIds(me);
 
@@ -165,7 +159,6 @@ export const getFeed = async (userId) => {
 
 /** Mark a friend's status as seen (only friends can view it) */
 export const markViewed = async (userId, statusId) => {
-
     assertId(statusId);
 
     const me = String(userId);
@@ -198,7 +191,6 @@ export const markViewed = async (userId, statusId) => {
 
 /** Who viewed my status (owner only) */
 export const getViewers = async (userId, statusId) => {
-
     assertId(statusId);
 
     const status = await prisma.status.findFirst({
@@ -217,7 +209,6 @@ export const getViewers = async (userId, statusId) => {
 };
 
 export const deleteStatus = async (userId, statusId) => {
-
     assertId(statusId);
 
     const { count } = await prisma.status.deleteMany({ where: { id: statusId, userId: String(userId) } });

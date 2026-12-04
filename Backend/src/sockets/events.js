@@ -1,5 +1,4 @@
 export const SOCKET_EVENTS = {
-
     CONNECTION: "connection",
     CONNECTED: "connected",
     DISCONNECT: "disconnect",

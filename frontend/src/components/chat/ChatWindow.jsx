@@ -40,7 +40,6 @@ const ChatWindow = ({
     onDeleteChat,
     onChatRead,
 }) => {
-
     const { user } = useAuth();
     const { call, startCall } = useCall();
 
@@ -69,7 +68,6 @@ const ChatWindow = ({
 
     // Load messages when the chat changes (or after "clear chat")
     useEffect(() => {
-
         if (!chatId) return;
 
         let cancelled = false;
@@ -95,12 +93,10 @@ const ChatWindow = ({
         return () => {
             cancelled = true;
         };
-
     }, [chatId, messageRefreshKey, markRead]);
 
     // Join the chat room (needed for typing indicators); re-join after reconnects
     useEffect(() => {
-
         if (!chatId) return;
 
         const join = () => socket.emit(SOCKET_EVENTS.JOIN_CHAT, chatId);
@@ -112,16 +108,13 @@ const ChatWindow = ({
             socket.off("connect", join);
             socket.emit(SOCKET_EVENTS.LEAVE_CHAT, chatId);
         };
-
     }, [chatId]);
 
     // Live updates for this chat
     useEffect(() => {
-
         const sameChat = (id) => idOf(id) === chatIdRef.current;
 
         const onMessage = (message) => {
-
             if (!sameChat(message.chat)) return;
 
             setMessages((prev) => upsert(prev, message));
@@ -145,7 +138,6 @@ const ChatWindow = ({
         };
 
         const onRead = ({ chatId: readChat, messageIds = [], messageId, userId }) => {
-
             const ids = new Set((messageIds.length ? messageIds : [messageId]).map(String));
 
             if (readChat && !sameChat(readChat)) return;
@@ -209,7 +201,6 @@ const ChatWindow = ({
             document.removeEventListener("visibilitychange", onVisible);
             clearTimeout(typingTimer.current);
         };
-
     }, [user._id, markRead]);
 
     useEffect(() => {
@@ -228,7 +219,6 @@ const ChatWindow = ({
     const handleEdit = useCallback((message) => setComposer({ mode: "edit", message }), []);
 
     const handleDelete = useCallback(async (message) => {
-
         if (!window.confirm("Delete this message for everyone?")) return;
 
         try {
@@ -243,7 +233,6 @@ const ChatWindow = ({
 
     // Toggle a reaction (instant on screen, then saved)
     const handleReact = useCallback(async (message, emoji) => {
-
         const apply = (list) => {
             const others = (list || []).filter((r) => idOf(r.user) !== user._id);
             const mine = (list || []).find((r) => idOf(r.user) === user._id);
@@ -326,7 +315,6 @@ const ChatWindow = ({
             onDragLeave={(e) => e.currentTarget.contains(e.relatedTarget) || setDragging(false)}
             onDrop={onDrop}
         >
-
             {dragging && (
                 <div className="pointer-events-none absolute inset-3 z-40 flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-indigo-400 bg-indigo-50/90 text-indigo-700 backdrop-blur-sm animate-fade-in dark:bg-indigo-950/80 dark:text-indigo-200">
                     <ImagePlus size={44} />
@@ -384,7 +372,6 @@ const ChatWindow = ({
                     onClose={() => setLightbox(null)}
                 />
             )}
-
         </div>
     );
 };

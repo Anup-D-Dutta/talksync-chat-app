@@ -9,7 +9,6 @@ const initialDark = () => {
 };
 
 export function ThemeProvider({ children }) {
-
     const [dark, setDark] = useState(initialDark);
 
     useEffect(() => {

@@ -26,12 +26,10 @@ const ContactInfo = ({
     onVideoCall,
     onSearch,
 }) => {
-
     if (!user) return null;
 
     return (
         <div className="flex h-full flex-col bg-white animate-slide-in dark:bg-zinc-900">
-
             <div className="flex h-16 shrink-0 items-center gap-3 border-b border-zinc-200 px-4 dark:border-zinc-800">
                 <button
                     className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white"
@@ -42,9 +40,7 @@ const ContactInfo = ({
                 </button>
                 <h2 className="font-semibold text-zinc-900 dark:text-white">Contact info</h2>
             </div>
-
             <div className="flex-1 overflow-y-auto">
-
                 <div className="flex flex-col items-center px-6 pb-6 pt-8">
                     <Avatar src={user.avatar?.url} name={user.name} size={120} online={online} />
                     <h1 className="mt-4 text-2xl font-bold text-zinc-900 dark:text-white">{user.name}</h1>
@@ -55,20 +51,17 @@ const ContactInfo = ({
                         {online ? "Online" : lastSeenText(lastSeen)}
                     </p>
                 </div>
-
                 <div className="flex gap-3 px-6">
                     <Action icon={Phone} label="Voice" onClick={onVoiceCall} disabled={inCall} />
                     <Action icon={Video} label="Video" onClick={onVideoCall} disabled={inCall} />
                     <Action icon={Search} label="Search" onClick={onSearch} />
                 </div>
-
                 <div className="m-6 rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-800/60">
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">About</h3>
                     <p className="mt-1.5 text-zinc-800 dark:text-zinc-200">
                         {user.bio || "Hey there! I am using TalkSync."}
                     </p>
                 </div>
-
                 {/* Shared photos */}
                 <div className="mx-6 mb-6">
                     <div className="mb-2 flex items-center justify-between">
@@ -94,9 +87,7 @@ const ContactInfo = ({
                         </div>
                     )}
                 </div>
-
             </div>
-
         </div>
     );
 };

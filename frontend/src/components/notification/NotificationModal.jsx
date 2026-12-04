@@ -12,7 +12,6 @@ import { getErrorMessage } from "../../api/axios";
 import { formatListTime } from "../../utils/format";
 
 const NotificationModal = ({ open, onClose, refreshChats, refreshNotificationCount }) => {
-
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(false);
     const [busyId, setBusyId] = useState(null);
@@ -72,11 +71,9 @@ const NotificationModal = ({ open, onClose, refreshChats, refreshNotificationCou
 
     return (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-
             <div className="absolute inset-0 bg-zinc-950/50 backdrop-blur-sm animate-fade-in" onClick={onClose} />
 
             <div className="relative flex max-h-[80vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl animate-pop-in sm:max-w-md sm:rounded-3xl dark:bg-zinc-900">
-
                 <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
                     <h2 className="text-lg font-bold text-zinc-900 dark:text-white">Friend requests</h2>
                     <button
@@ -87,9 +84,7 @@ const NotificationModal = ({ open, onClose, refreshChats, refreshNotificationCou
                         <X size={20} />
                     </button>
                 </div>
-
                 <div className="flex-1 overflow-y-auto p-3">
-
                     {loading && requests.length === 0 && (
                         <div className="space-y-2 p-2">
                             {[0, 1].map((i) => (
@@ -107,7 +102,6 @@ const NotificationModal = ({ open, onClose, refreshChats, refreshNotificationCou
 
                     {requests.map((request) => (
                         <div key={request._id} className="flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
-
                             <Avatar src={request.sender?.avatar?.url} name={request.sender?.name} size={44} />
 
                             <div className="min-w-0 flex-1">
@@ -116,7 +110,6 @@ const NotificationModal = ({ open, onClose, refreshChats, refreshNotificationCou
                                     @{request.sender?.username} · {formatListTime(request.createdAt)}
                                 </p>
                             </div>
-
                             <div className="flex gap-2">
                                 <button
                                     disabled={busyId === request._id}
@@ -135,14 +128,10 @@ const NotificationModal = ({ open, onClose, refreshChats, refreshNotificationCou
                                     <X size={18} />
                                 </button>
                             </div>
-
                         </div>
                     ))}
-
                 </div>
-
             </div>
-
         </div>
     );
 };

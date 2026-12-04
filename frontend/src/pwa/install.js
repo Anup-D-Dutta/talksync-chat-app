@@ -18,7 +18,6 @@ export const isIos = () =>
     (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
 export const registerServiceWorker = () => {
-
     window.addEventListener("beforeinstallprompt", (e) => {
         e.preventDefault();
         deferredPrompt = e;
@@ -49,7 +48,6 @@ export const promptInstall = async () => {
 
 /** { installed, canPrompt, ios } — re-renders when installability changes */
 export const useInstallState = () => {
-
     const read = () => ({ installed: isStandalone(), canPrompt: !!deferredPrompt, ios: isIos() });
     const [state, setState] = useState(read);
 

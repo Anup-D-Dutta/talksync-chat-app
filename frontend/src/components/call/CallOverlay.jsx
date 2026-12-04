@@ -5,7 +5,6 @@ import useCall from "../../context/CallContext";
 
 /** Renders the right call screen for the current call state. Mount once. */
 const CallOverlay = () => {
-
     const { call } = useCall();
 
     if (!call) return null;

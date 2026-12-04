@@ -3,7 +3,6 @@ import useAuth from "../hooks/useAuth";
 import FullScreenLoader from "../components/common/FullScreenLoader";
 
 const PrivateRoute = ({ children }) => {
-
     const { user, loading } = useAuth();
 
     if (loading) return <FullScreenLoader />;
@@ -15,7 +14,6 @@ const PrivateRoute = ({ children }) => {
 
 /** Logged in AND role ADMIN; everyone else is sent back to the app */
 export const AdminRoute = ({ children }) => {
-
     const { user, loading } = useAuth();
 
     if (loading) return <FullScreenLoader />;
@@ -28,7 +26,6 @@ export const AdminRoute = ({ children }) => {
 };
 
 export const PublicOnlyRoute = ({ children }) => {
-
     const { user, loading } = useAuth();
 
     if (loading) return <FullScreenLoader />;

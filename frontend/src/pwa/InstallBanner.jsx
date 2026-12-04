@@ -16,7 +16,6 @@ const wasDismissed = () => {
 
 /** Small card at the bottom of the screen inviting phone users to install the app */
 const InstallBanner = () => {
-
     const { installed, canPrompt, ios } = useInstallState();
     const [hidden, setHidden] = useState(wasDismissed);
 
@@ -36,7 +35,6 @@ const InstallBanner = () => {
 
                 <div className="min-w-0 flex-1">
                     <p className="font-semibold text-zinc-900 dark:text-white">Install TalkSync</p>
-
                     {canPrompt ? (
                         <p className="mt-0.5 text-sm text-zinc-500">Open it from your home screen like a normal app.</p>
                     ) : (
@@ -57,7 +55,6 @@ const InstallBanner = () => {
                         </button>
                     )}
                 </div>
-
                 <button
                     type="button"
                     onClick={dismiss}

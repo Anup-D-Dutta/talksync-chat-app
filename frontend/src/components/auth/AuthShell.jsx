@@ -4,10 +4,8 @@ import teamWork from "../../assets/team-work.png";
 /** Split-screen layout shared by Login and Register */
 const AuthShell = ({ title, subtitle, children, footer }) => (
     <div className="flex min-h-dvh bg-zinc-50 dark:bg-zinc-950">
-
         {/* Brand side */}
         <div className="relative hidden flex-1 flex-col justify-between overflow-hidden bg-linear-to-br from-indigo-600 via-indigo-700 to-violet-800 p-12 text-white lg:flex">
-
             <div className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-3xl" />
             <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-violet-400/20 blur-3xl" />
 
@@ -15,7 +13,6 @@ const AuthShell = ({ title, subtitle, children, footer }) => (
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/15 text-lg font-black backdrop-blur">T</div>
                 <span className="text-xl font-bold tracking-tight">TalkSync</span>
             </div>
-
             <div className="relative">
                 <img src={teamWork} alt="" className="mx-auto mb-10 w-full max-w-md drop-shadow-2xl" draggable={false} />
                 <h2 className="text-4xl font-bold leading-tight">Chat, call and stay close.</h2>
@@ -28,28 +25,21 @@ const AuthShell = ({ title, subtitle, children, footer }) => (
                     <span className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 backdrop-blur"><Video size={15} /> Video</span>
                 </div>
             </div>
-
             <p className="relative text-sm text-indigo-200">© {new Date().getFullYear()} TalkSync</p>
         </div>
-
         {/* Form side */}
         <div className="flex flex-1 items-center justify-center px-5 py-10">
             <div className="w-full max-w-sm">
-
                 <div className="mb-8 flex items-center gap-3 lg:hidden">
                     <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-indigo-500 to-violet-600 text-lg font-black text-white">T</div>
                     <span className="text-xl font-bold text-zinc-900 dark:text-white">TalkSync</span>
                 </div>
-
                 <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white">{title}</h1>
                 <p className="mt-2 text-zinc-500">{subtitle}</p>
-
                 <div className="mt-8">{children}</div>
-
                 {footer && <p className="mt-8 text-center text-sm text-zinc-500">{footer}</p>}
             </div>
         </div>
-
     </div>
 );
 

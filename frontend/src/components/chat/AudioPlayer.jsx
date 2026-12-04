@@ -16,7 +16,6 @@ const bars = (seed = "", count = 32) => {
 const SPEEDS = [1, 1.5, 2];
 
 const AudioPlayer = ({ src, duration = 0, seed, own }) => {
-
     const audioRef = useRef(null);
     const [playing, setPlaying] = useState(false);
     const [time, setTime] = useState(0);
@@ -76,7 +75,6 @@ const AudioPlayer = ({ src, duration = 0, seed, own }) => {
 
     return (
         <div className="flex w-64 max-w-full items-center gap-3 py-1">
-
             <audio ref={audioRef} src={src} preload="metadata" data-voice onPause={() => setPlaying(false)} />
 
             <button
@@ -87,7 +85,6 @@ const AudioPlayer = ({ src, duration = 0, seed, own }) => {
             >
                 {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="translate-x-px" />}
             </button>
-
             <div className="min-w-0 flex-1">
                 <div
                     role="slider"

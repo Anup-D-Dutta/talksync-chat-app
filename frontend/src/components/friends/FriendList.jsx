@@ -11,7 +11,6 @@ const FriendList = ({
     onFindPeople,
     query,
 }) => {
-
     if (loading) {
         return (
             <div className="space-y-2 px-4 pt-2">

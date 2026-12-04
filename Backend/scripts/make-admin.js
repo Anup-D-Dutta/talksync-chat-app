@@ -25,7 +25,6 @@ if (!process.env.DATABASE_URL) {
 const { prisma } = await import("../src/config/db.js");
 
 try {
-
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (!user) {
@@ -39,7 +38,6 @@ try {
         console.log(`✅ ${updated.name} (@${updated.username}) is now ${updated.role === "ADMIN" ? "an ADMIN" : "a regular USER"}.`);
         console.log("   They should refresh the app (or log in again) to see the change.");
     }
-
 } catch (err) {
     console.error("❌ Failed:", err.message);
     process.exitCode = 1;

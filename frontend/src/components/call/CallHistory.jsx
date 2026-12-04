@@ -28,7 +28,6 @@ const FILTERS = [
 ];
 
 const CallHistory = ({ onlineUsers = [] }) => {
-
     const { user } = useAuth();
     const { startCall } = useCall();
 
@@ -48,7 +47,6 @@ const CallHistory = ({ onlineUsers = [] }) => {
     }, []);
 
     useEffect(() => {
-
         load();
 
         const onMessage = (message) => {
@@ -58,11 +56,9 @@ const CallHistory = ({ onlineUsers = [] }) => {
         socket.on(SOCKET_EVENTS.RECEIVE_MESSAGE, onMessage);
 
         return () => socket.off(SOCKET_EVENTS.RECEIVE_MESSAGE, onMessage);
-
     }, [load]);
 
     const items = useMemo(() => {
-
         return calls
             .filter((c) => c.chat && !c.chat.isGroupChat)
             .map((c) => {
@@ -77,12 +73,10 @@ const CallHistory = ({ onlineUsers = [] }) => {
                 };
             })
             .filter((c) => c.peer && (filter === "all" || c.missed));
-
     }, [calls, filter, user._id]);
 
     return (
         <div className="flex h-full flex-col">
-
             <PanelHeader title="Calls" />
 
             <div className="flex gap-2 px-4 pb-3">
@@ -99,9 +93,7 @@ const CallHistory = ({ onlineUsers = [] }) => {
                     </button>
                 ))}
             </div>
-
             <div className="flex-1 overflow-y-auto px-2 pb-4">
-
                 {loading && (
                     <div className="space-y-2 p-2">
                         {[0, 1, 2, 3].map((i) => (
@@ -125,7 +117,6 @@ const CallHistory = ({ onlineUsers = [] }) => {
                 )}
 
                 {items.map((c) => {
-
                     const StatusIcon = c.missed
                         ? PhoneMissed
                         : c.outgoing ? PhoneOutgoing : PhoneIncoming;
@@ -153,7 +144,6 @@ const CallHistory = ({ onlineUsers = [] }) => {
                                     {isVideo ? "Video" : "Voice"} · {callStatusText(c, c.outgoing)} · {formatListTime(c.createdAt)}
                                 </p>
                             </div>
-
                             <div className="flex gap-1">
                                 <button
                                     title="Voice call"
@@ -173,9 +163,7 @@ const CallHistory = ({ onlineUsers = [] }) => {
                         </div>
                     );
                 })}
-
             </div>
-
         </div>
     );
 };

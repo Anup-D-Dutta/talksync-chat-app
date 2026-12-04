@@ -39,7 +39,6 @@ const FriendCard = ({
                 {online ? <span className="text-emerald-600 dark:text-emerald-400">Online</span> : `@${friend.username}`}
             </p>
         </div>
-
         <div className="flex opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
             <ActionButton title="Message" onClick={() => onClick?.(friend)}>
                 <MessageCircle size={18} />

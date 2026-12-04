@@ -27,6 +27,9 @@ if (process.env.TRUST_PROXY) {
 
 app.use(securityHeaders);
 
+// Uptime check for the hosting service (Render "Health Check Path": /api/health)
+app.get("/api/health", (req, res) => res.json({ ok: true }));
+
 app.use(cors({
     origin: allowedOrigins,
     credentials: true,

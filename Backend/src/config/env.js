@@ -6,7 +6,7 @@ dotenv.config();
 
 export const ENV = {
     PORT: process.env.PORT,
-    MONGO_URI: process.env.MONGO_URI,
+    DATABASE_URL: process.env.DATABASE_URL,
     JWT_SECRET: process.env.JWT_SECRET,
     CLIENT_URL: process.env.CLIENT_URL,
 
@@ -16,7 +16,7 @@ export const ENV = {
 };
 
 // SECURITY: refuse to start without the secrets the app depends on
-const required = ["MONGO_URI", "JWT_SECRET"];
+const required = ["DATABASE_URL", "JWT_SECRET"];
 const missing = required.filter((key) => !process.env[key]);
 
 if (missing.length) {

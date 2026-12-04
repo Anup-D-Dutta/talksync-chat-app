@@ -8,8 +8,6 @@
  * admins can promote other users from the Admin dashboard.
  */
 import "dotenv/config";
-import mongoose from "mongoose";
-import { User } from "../src/modules/users/user.model.js";
 
 const email = process.argv[2]?.trim().toLowerCase();
 const remove = process.argv.includes("--remove");
@@ -19,26 +17,26 @@ if (!email || !email.includes("@")) {
     process.exit(1);
 }
 
-if (!process.env.MONGO_URI) {
-    console.error("MONGO_URI is missing in .env");
+if (!process.env.DATABASE_URL) {
+    console.error("DATABASE_URL is missing in .env");
     process.exit(1);
 }
 
+const { prisma } = await import("../src/config/db.js");
+
 try {
 
-    await mongoose.connect(process.env.MONGO_URI);
-
-    const user = await User.findOneAndUpdate(
-        { email },
-        { $set: remove ? { role: "USER" } : { role: "ADMIN", isBanned: false, bannedAt: null } },
-        { new: true }
-    );
+    const user = await prisma.user.findUnique({ where: { email } });
 
     if (!user) {
         console.error(`❌ No user found with email ${email}. Register first, then run this again.`);
         process.exitCode = 1;
     } else {
-        console.log(`✅ ${user.name} (@${user.username}) is now ${user.role === "ADMIN" ? "an ADMIN" : "a regular USER"}.`);
+        const updated = await prisma.user.update({
+            where: { email },
+            data: remove ? { role: "USER" } : { role: "ADMIN", isBanned: false, bannedAt: null },
+        });
+        console.log(`✅ ${updated.name} (@${updated.username}) is now ${updated.role === "ADMIN" ? "an ADMIN" : "a regular USER"}.`);
         console.log("   They should refresh the app (or log in again) to see the change.");
     }
 
@@ -46,5 +44,5 @@ try {
     console.error("❌ Failed:", err.message);
     process.exitCode = 1;
 } finally {
-    await mongoose.disconnect();
+    await prisma.$disconnect();
 }

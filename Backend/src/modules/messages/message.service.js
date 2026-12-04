@@ -1,8 +1,7 @@
-import mongoose from "mongoose";
 import * as messageRepository from "./message.repository.js";
 import * as chatRepository from "../chats/chat.repository.js";
-import { Chat } from "../chats/chat.model.js";
-import { Message } from "./message.model.js";
+import { prisma } from "../../config/db.js";
+import { USER_BRIEF, isValidId, mapMessage, mapUser } from "../../db/mappers.js";
 import ApiError from "../../utils/ApiError.js";
 import { emitToUsers } from "../../config/socket.js";
 import { SOCKET_EVENTS } from "../../sockets/events.js";
@@ -37,7 +36,7 @@ const isMember = (chat, userId) =>
 
 const getChatForMember = async (chatId, userId) => {
 
-    if (!chatId || !mongoose.isValidObjectId(chatId)) {
+    if (!chatId || !isValidId(chatId)) {
         throw new ApiError(400, "A valid chatId is required.");
     }
 
@@ -81,11 +80,11 @@ export const sendMessage = async (
 
     if (replyTo) {
 
-        if (!mongoose.isValidObjectId(replyTo)) {
+        if (!isValidId(replyTo)) {
             throw new ApiError(400, "Invalid reply.");
         }
 
-        const original = await Message.findOne({ _id: replyTo, chat: chatId }).select("_id");
+        const original = await messageRepository.findInChat(replyTo, chatId);
 
         if (!original) {
             throw new ApiError(400, "The message you replied to doesn't exist in this chat.");
@@ -154,7 +153,7 @@ export const editMessage = async (
         throw new ApiError(400, "Message cannot be empty.");
     }
 
-    if (!mongoose.isValidObjectId(messageId)) {
+    if (!isValidId(messageId)) {
         throw new ApiError(400, "Invalid message id.");
     }
 
@@ -175,7 +174,7 @@ export const editMessage = async (
 
     const updatedMessage = await messageRepository.findById(messageId);
 
-    const chat = await Chat.findById(updatedMessage.chat).select("members");
+    const chat = await chatRepository.findById(updatedMessage.chat);
 
     if (chat) {
         emitToUsers(chat.members, SOCKET_EVENTS.MESSAGE_EDITED, updatedMessage);
@@ -204,12 +203,12 @@ export const deleteMessage = async (
 
     const deletedMessage = await messageRepository.softDelete(messageId);
 
-    const chat = await Chat.findById(deletedMessage.chat).select("members lastMessage");
+    const chat = await chatRepository.findById(deletedMessage.chat);
 
     if (chat) {
 
         // If the deleted message was the chat preview, fall back to the previous one
-        if (chat.lastMessage?.toString() === messageId.toString()) {
+        if (chat.lastMessage?._id === String(messageId)) {
             const latest = await messageRepository.latestMessage(deletedMessage.chat);
             await chatRepository.updateLastMessage(deletedMessage.chat, latest?._id || null);
         }
@@ -250,7 +249,7 @@ export const markAsRead = async (
     messageId
 ) => {
 
-    if (!mongoose.isValidObjectId(messageId)) {
+    if (!isValidId(messageId)) {
         throw new ApiError(400, "Invalid message id.");
     }
 
@@ -265,7 +264,7 @@ export const markAsRead = async (
 
     const readMessage = await messageRepository.markAsRead(messageId, userId);
 
-    const chat = await Chat.findById(readMessage.chat).select("members");
+    const chat = await chatRepository.findById(readMessage.chat);
 
     if (chat) {
         emitToUsers(chat.members, SOCKET_EVENTS.MESSAGE_READ, {
@@ -289,23 +288,28 @@ export const markChatAsRead = async (
 
     const chat = await getChatForMember(chatId, userId);
 
-    const unread = await Message.find({
-        chat: chatId,
-        isDeleted: false,
-        sender: { $ne: userId },
-        readBy: { $ne: userId },
-    }).select("_id");
+    const me = String(userId);
+
+    const unread = await prisma.message.findMany({
+        where: {
+            chatId: String(chatId),
+            isDeleted: false,
+            senderId: { not: me },
+            reads: { none: { userId: me } },
+        },
+        select: { id: true },
+    });
 
     if (!unread.length) {
         return { updated: 0 };
     }
 
-    const messageIds = unread.map(m => m._id);
+    const messageIds = unread.map((m) => m.id);
 
-    await Message.updateMany(
-        { _id: { $in: messageIds } },
-        { $addToSet: { readBy: userId } }
-    );
+    await prisma.messageRead.createMany({
+        data: messageIds.map((messageId) => ({ messageId, userId: me })),
+        skipDuplicates: true,
+    });
 
     emitToUsers(chat.members, SOCKET_EVENTS.MESSAGE_READ, {
         chatId,
@@ -354,20 +358,35 @@ export const saveCallMessage = async (
  */
 export const getCallHistory = async (userId) => {
 
-    const chats = await Chat.find({ members: userId }).select("_id");
+    const calls = await prisma.message.findMany({
+        where: {
+            type: { in: CALL_TYPES },
+            chat: { members: { some: { userId: String(userId) } } },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        include: {
+            sender: { select: USER_BRIEF },
+            chat: {
+                select: {
+                    id: true,
+                    name: true,
+                    isGroupChat: true,
+                    members: { select: { user: { select: USER_BRIEF } } },
+                },
+            },
+        },
+    });
 
-    return Message.find({
-        chat: { $in: chats.map(c => c._id) },
-        type: { $in: CALL_TYPES },
-    })
-        .sort({ createdAt: -1 })
-        .limit(100)
-        .populate("sender", "name username avatar")
-        .populate({
-            path: "chat",
-            select: "members isGroupChat name",
-            populate: { path: "members", select: "name username avatar" },
-        });
+    return calls.map((m) => ({
+        ...mapMessage(m),
+        chat: {
+            _id: m.chat.id,
+            name: m.chat.name,
+            isGroupChat: m.chat.isGroupChat,
+            members: m.chat.members.map((x) => mapUser(x.user)),
+        },
+    }));
 };
 
 /* ------------------------------------------------------------------ */
@@ -399,8 +418,8 @@ export const sendMediaMessage = async (
     let replyToId = null;
 
     if (replyTo) {
-        if (!mongoose.isValidObjectId(replyTo)) throw new ApiError(400, "Invalid reply.");
-        const original = await Message.findOne({ _id: replyTo, chat: chatId }).select("_id");
+        if (!isValidId(replyTo)) throw new ApiError(400, "Invalid reply.");
+        const original = await messageRepository.findInChat(replyTo, chatId);
         if (!original) throw new ApiError(400, "The message you replied to doesn't exist in this chat.");
         replyToId = original._id;
     }
@@ -457,7 +476,7 @@ const SINGLE_EMOJI = /^(?:\p{Extended_Pictographic}|\p{Regional_Indicator}{2})(?
  */
 export const reactToMessage = async (userId, messageId, emoji) => {
 
-    if (!mongoose.isValidObjectId(messageId)) {
+    if (!isValidId(messageId)) {
         throw new ApiError(400, "Invalid message id.");
     }
 
@@ -465,28 +484,42 @@ export const reactToMessage = async (userId, messageId, emoji) => {
         throw new ApiError(400, "Reaction must be a single emoji.");
     }
 
-    const message = await Message.findById(messageId).select("chat reactions isDeleted type");
+    const message = await prisma.message.findUnique({
+        where: { id: messageId },
+        select: { id: true, chatId: true, isDeleted: true },
+    });
 
     if (!message || message.isDeleted) {
         throw new ApiError(404, "Message not found.");
     }
 
-    const chat = await getChatForMember(message.chat, userId);
+    const chat = await getChatForMember(message.chatId, userId);
 
-    const mine = message.reactions.find((r) => r.user.toString() === userId.toString());
+    const me = String(userId);
+    const key = { messageId_userId: { messageId, userId: me } };
 
-    message.reactions = message.reactions.filter((r) => r.user.toString() !== userId.toString());
+    const mine = await prisma.reaction.findUnique({ where: key, select: { emoji: true } });
 
-    if (!mine || mine.emoji !== emoji) {
-        message.reactions.push({ user: userId, emoji });
+    if (mine?.emoji === emoji) {
+        await prisma.reaction.delete({ where: key });               // same emoji → remove
+    } else {
+        await prisma.reaction.upsert({                               // new or different → set
+            where: key,
+            create: { messageId, userId: me, emoji },
+            update: { emoji },
+        });
     }
 
-    await message.save();
+    const reactions = await prisma.reaction.findMany({
+        where: { messageId },
+        orderBy: { createdAt: "asc" },
+        select: { userId: true, emoji: true },
+    });
 
     const payload = {
-        messageId: message._id,
-        chatId: message.chat,
-        reactions: message.reactions,
+        messageId,
+        chatId: message.chatId,
+        reactions: reactions.map((r) => ({ user: r.userId, emoji: r.emoji })),
     };
 
     emitToUsers(chat.members, SOCKET_EVENTS.MESSAGE_REACTED, payload);

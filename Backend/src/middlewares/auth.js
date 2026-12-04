@@ -1,7 +1,8 @@
 import asyncHandler from "../utils/asyncHandler.js";
 import ApiError from "../utils/ApiError.js";
 import { verifyToken } from "../utils/jwt.js";
-import { User } from "../modules/users/user.model.js";
+import { prisma } from "../config/db.js";
+import { USER_SAFE, isValidId, mapUser } from "../db/mappers.js";
 
 export const protect = asyncHandler(async (req, res, next) => {
 
@@ -26,7 +27,9 @@ export const protect = asyncHandler(async (req, res, next) => {
         throw new ApiError(401, "Session expired. Please log in again.");
     }
 
-    const user = await User.findById(decoded.userId).select("-password");
+    const user = isValidId(decoded.userId)
+        ? mapUser(await prisma.user.findUnique({ where: { id: decoded.userId }, select: USER_SAFE }))
+        : null;
 
     if (!user) {
         throw new ApiError(401, "User not found.");

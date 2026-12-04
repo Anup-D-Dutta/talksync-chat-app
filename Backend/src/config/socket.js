@@ -1,5 +1,6 @@
 import { Server } from "socket.io";
 import { allowedOrigins } from "./env.js";
+import { toClient } from "../db/serialize.js";
 
 let io = null;
 
@@ -39,6 +40,6 @@ export const emitToUsers = (userIds, event, payload) => {
     )];
 
     if (rooms.length) {
-        io.to(rooms).emit(event, payload);
+        io.to(rooms).emit(event, toClient(payload));
     }
 };

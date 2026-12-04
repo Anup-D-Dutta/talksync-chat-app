@@ -1,18 +1,17 @@
-import mongoose from "mongoose";
-
 import ApiError from "../../utils/ApiError.js";
-import { User } from "../users/user.model.js";
-import { Chat } from "../chats/chat.model.js";
-import { Message } from "../messages/message.model.js";
-import { Request } from "../requests/request.model.js";
-import { AuditLog } from "./auditLog.model.js";
+import { prisma, Prisma } from "../../config/db.js";
+import { USER_BRIEF, isValidId, mapUser } from "../../db/mappers.js";
 import { getOnlineUserIds, disconnectUser } from "../../sockets/chat.socket.js";
 import { emitToUsers } from "../../config/socket.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const RANGES = [7, 30, 90];
 const CALL_TYPES = ["videoCall", "audioCall"];
-const ADMIN_USER_FIELDS = "name username email avatar role isBanned bannedAt createdAt lastActiveAt";
+
+const ADMIN_USER_FIELDS = {
+    id: true, name: true, username: true, email: true, avatar: true,
+    role: true, isBanned: true, bannedAt: true, createdAt: true, lastActiveAt: true,
+};
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -36,14 +35,19 @@ const pctChange = (current, previous) => {
     return Math.round(((current - previous) / previous) * 100);
 };
 
-const escapeRegex = (v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-const assertObjectId = (id, label = "user") => {
-    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, `Invalid ${label} id.`);
+const assertId = (id, label = "user") => {
+    if (!isValidId(id)) throw new ApiError(400, `Invalid ${label} id.`);
 };
 
-const isText = { $not: [{ $in: ["$type", CALL_TYPES] }] };
-const isCall = { $in: ["$type", CALL_TYPES] };
+const num = (v) => Number(v ?? 0);
+
+// Prisma stores DateTime as UTC "timestamp without time zone"; shift it into the viewer's zone
+const localTime = (tz) => Prisma.sql`(("createdAt" AT TIME ZONE 'UTC') AT TIME ZONE ${tz})`;
+
+// A JS Date as a UTC "timestamp without time zone" (independent of the DB session's time zone)
+const utc = (d) => Prisma.sql`(${d.toISOString()}::timestamptz AT TIME ZONE 'UTC')`;
+
+const IS_CALL = Prisma.sql`"type"::text IN ('videoCall', 'audioCall')`;
 
 /* ------------------------------------------------------------------ */
 /* Platform stats                                                      */
@@ -62,158 +66,138 @@ export const getStats = async ({ range, tz } = {}) => {
     for (let i = days - 1; i >= 0; i--) buckets.push(dayKey(new Date(now.getTime() - i * DAY), timezone));
 
     const online = getOnlineUserIds();
-    const dateKey = { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone } };
+    const local = localTime(timezone);
 
     const [
         totalUsers,
         admins,
         banned,
-        userPeriods,
+        curUsers,
+        prevUsers,
         signupsByDay,
-        msgFacet,
+        periods,
+        byDay,
+        callRows,
+        heatRows,
+        topSenders,
         chatsTotal,
         groups,
-        friendships,
+        friendshipRows,
         pendingRequests,
         recentSignups,
         activeByLastSeen,
     ] = await Promise.all([
-        User.countDocuments(),
-        User.countDocuments({ role: "ADMIN" }),
-        User.countDocuments({ isBanned: true }),
+        prisma.user.count(),
+        prisma.user.count({ where: { role: "ADMIN" } }),
+        prisma.user.count({ where: { isBanned: true } }),
+        prisma.user.count({ where: { createdAt: { gte: start } } }),
+        prisma.user.count({ where: { createdAt: { gte: prevStart, lt: start } } }),
 
-        User.aggregate([
-            { $match: { createdAt: { $gte: prevStart } } },
-            { $group: { _id: { $cond: [{ $gte: ["$createdAt", start] }, "cur", "prev"] }, count: { $sum: 1 } } },
-        ]),
+        prisma.$queryRaw`
+            SELECT to_char(${local}, 'YYYY-MM-DD') AS day, COUNT(*)::int AS count
+            FROM "User" WHERE "createdAt" >= ${utc(start)} GROUP BY 1`,
 
-        User.aggregate([
-            { $match: { createdAt: { $gte: start } } },
-            { $group: { _id: dateKey, count: { $sum: 1 } } },
-        ]),
+        prisma.$queryRaw`
+            SELECT CASE WHEN "createdAt" >= ${utc(start)} THEN 'cur' ELSE 'prev' END AS period,
+                   COUNT(*) FILTER (WHERE NOT (${IS_CALL}))::int AS messages,
+                   COUNT(*) FILTER (WHERE ${IS_CALL})::int AS calls,
+                   COALESCE(SUM("callDuration") FILTER (WHERE ${IS_CALL}), 0)::int AS "talkTime",
+                   array_agg(DISTINCT "senderId"::text) AS senders
+            FROM "Message" WHERE "createdAt" >= ${utc(prevStart)} AND "isDeleted" = false
+            GROUP BY 1`,
 
-        Message.aggregate([
-            { $match: { createdAt: { $gte: prevStart }, isDeleted: false } },
-            {
-                $facet: {
-                    periods: [
-                        {
-                            $group: {
-                                _id: { $cond: [{ $gte: ["$createdAt", start] }, "cur", "prev"] },
-                                messages: { $sum: { $cond: [isText, 1, 0] } },
-                                calls: { $sum: { $cond: [isCall, 1, 0] } },
-                                talkTime: { $sum: { $cond: [isCall, { $ifNull: ["$call.duration", 0] }, 0] } },
-                                senders: { $addToSet: "$sender" },
-                            },
-                        },
-                    ],
-                    byDay: [
-                        { $match: { createdAt: { $gte: start } } },
-                        {
-                            $group: {
-                                _id: dateKey,
-                                messages: { $sum: { $cond: [isText, 1, 0] } },
-                                calls: { $sum: { $cond: [isCall, 1, 0] } },
-                                senders: { $addToSet: "$sender" },
-                            },
-                        },
-                        { $project: { messages: 1, calls: 1, active: { $size: "$senders" } } },
-                    ],
-                    calls: [
-                        { $match: { createdAt: { $gte: start }, type: { $in: CALL_TYPES } } },
-                        { $group: { _id: { type: "$type", status: "$call.status" }, count: { $sum: 1 }, longest: { $max: "$call.duration" } } },
-                    ],
-                    heatmap: [
-                        { $match: { createdAt: { $gte: start }, type: { $nin: CALL_TYPES } } },
-                        {
-                            $group: {
-                                _id: {
-                                    dow: { $dayOfWeek: { date: "$createdAt", timezone } },
-                                    hour: { $hour: { date: "$createdAt", timezone } },
-                                },
-                                count: { $sum: 1 },
-                            },
-                        },
-                    ],
-                    topSenders: [
-                        { $match: { createdAt: { $gte: start }, type: { $nin: CALL_TYPES } } },
-                        { $group: { _id: "$sender", messages: { $sum: 1 } } },
-                        { $sort: { messages: -1 } },
-                        { $limit: 5 },
-                    ],
-                },
-            },
-        ]),
+        prisma.$queryRaw`
+            SELECT to_char(${local}, 'YYYY-MM-DD') AS day,
+                   COUNT(*) FILTER (WHERE NOT (${IS_CALL}))::int AS messages,
+                   COUNT(*) FILTER (WHERE ${IS_CALL})::int AS calls,
+                   COUNT(DISTINCT "senderId")::int AS active
+            FROM "Message" WHERE "createdAt" >= ${utc(start)} AND "isDeleted" = false
+            GROUP BY 1`,
 
-        Chat.countDocuments(),
-        Chat.countDocuments({ isGroupChat: true }),
+        prisma.$queryRaw`
+            SELECT "type"::text AS type, "callStatus"::text AS status,
+                   COUNT(*)::int AS count, COALESCE(MAX("callDuration"), 0)::int AS longest
+            FROM "Message" WHERE "createdAt" >= ${utc(start)} AND ${IS_CALL} AND "isDeleted" = false
+            GROUP BY 1, 2`,
 
-        User.aggregate([
-            { $project: { n: { $size: { $ifNull: ["$friends", []] } } } },
-            { $group: { _id: null, total: { $sum: "$n" } } },
-        ]),
+        prisma.$queryRaw`
+            SELECT EXTRACT(ISODOW FROM ${local})::int AS dow, EXTRACT(HOUR FROM ${local})::int AS hour,
+                   COUNT(*)::int AS count
+            FROM "Message" WHERE "createdAt" >= ${utc(start)} AND NOT (${IS_CALL}) AND "isDeleted" = false
+            GROUP BY 1, 2`,
 
-        Request.countDocuments({ status: "PENDING" }),
+        prisma.message.groupBy({
+            by: ["senderId"],
+            where: { createdAt: { gte: start }, isDeleted: false, type: { notIn: CALL_TYPES } },
+            _count: { _all: true },
+            orderBy: { _count: { senderId: "desc" } },
+            take: 5,
+        }),
 
-        User.find().sort({ createdAt: -1 }).limit(6).select(ADMIN_USER_FIELDS).lean(),
-
-        User.find({ lastActiveAt: { $gte: start } }).select("_id").lean(),
+        prisma.chat.count(),
+        prisma.chat.count({ where: { isGroupChat: true } }),
+        prisma.friendship.count(),
+        prisma.friendRequest.count({ where: { status: "PENDING" } }),
+        prisma.user.findMany({ orderBy: { createdAt: "desc" }, take: 6, select: ADMIN_USER_FIELDS }),
+        prisma.user.findMany({ where: { lastActiveAt: { gte: start } }, select: { id: true } }),
     ]);
 
-    const facet = msgFacet[0] || {};
-    const period = (arr, id, empty) => arr?.find((p) => p._id === id) || empty;
-
     const emptyMsg = { messages: 0, calls: 0, talkTime: 0, senders: [] };
-    const curMsg = period(facet.periods, "cur", emptyMsg);
-    const prevMsg = period(facet.periods, "prev", emptyMsg);
-    const curUsers = period(userPeriods, "cur", { count: 0 }).count;
-    const prevUsers = period(userPeriods, "prev", { count: 0 }).count;
+    const curMsg = periods.find((p) => p.period === "cur") || emptyMsg;
+    const prevMsg = periods.find((p) => p.period === "prev") || emptyMsg;
+    curMsg.senders ||= [];
+    prevMsg.senders ||= [];
 
     // Active = sent something OR was online in the period
     const activeSet = new Set([
         ...curMsg.senders.map(String),
-        ...activeByLastSeen.map((u) => String(u._id)),
+        ...activeByLastSeen.map((u) => u.id),
         ...online,
     ]);
 
     /* Series */
-    const signupMap = new Map(signupsByDay.map((d) => [d._id, d.count]));
-    const msgMap = new Map((facet.byDay || []).map((d) => [d._id, d]));
+    const signupMap = new Map(signupsByDay.map((d) => [d.day, num(d.count)]));
+    const msgMap = new Map(byDay.map((d) => [d.day, d]));
 
     const series = buckets.map((date) => ({
         date,
         signups: signupMap.get(date) || 0,
-        messages: msgMap.get(date)?.messages || 0,
-        calls: msgMap.get(date)?.calls || 0,
-        active: msgMap.get(date)?.active || 0,
+        messages: num(msgMap.get(date)?.messages),
+        calls: num(msgMap.get(date)?.calls),
+        active: num(msgMap.get(date)?.active),
     }));
 
     /* Calls */
-    const calls = { total: 0, video: 0, audio: 0, completed: 0, missed: 0, rejected: 0, cancelled: 0, longest: 0, talkTime: curMsg.talkTime };
-    for (const c of facet.calls || []) {
-        calls.total += c.count;
-        calls[c._id.type === "audioCall" ? "audio" : "video"] += c.count;
-        if (calls[c._id.status] !== undefined) calls[c._id.status] += c.count;
-        calls.longest = Math.max(calls.longest, c.longest || 0);
+    const calls = { total: 0, video: 0, audio: 0, completed: 0, missed: 0, rejected: 0, cancelled: 0, longest: 0, talkTime: num(curMsg.talkTime) };
+    for (const c of callRows) {
+        const count = num(c.count);
+        calls.total += count;
+        calls[c.type === "audioCall" ? "audio" : "video"] += count;
+        if (c.status && calls[c.status] !== undefined) calls[c.status] += count;
+        calls.longest = Math.max(calls.longest, num(c.longest));
     }
 
-    /* Heatmap Mon..Sun x 24h */
+    /* Heatmap Mon..Sun x 24h (ISODOW: 1 = Monday) */
     const heatmap = Array.from({ length: 7 }, () => Array(24).fill(0));
-    for (const cell of facet.heatmap || []) {
-        heatmap[(cell._id.dow + 5) % 7][cell._id.hour] = cell.count;
+    for (const cell of heatRows) {
+        heatmap[num(cell.dow) - 1][num(cell.hour)] = num(cell.count);
     }
 
     /* Top users */
-    const topIds = (facet.topSenders || []).map((t) => t._id);
-    const topDocs = await User.find({ _id: { $in: topIds } }).select(ADMIN_USER_FIELDS).lean();
-    const topById = new Map(topDocs.map((u) => [String(u._id), u]));
+    const topDocs = await prisma.user.findMany({
+        where: { id: { in: topSenders.map((t) => t.senderId) } },
+        select: ADMIN_USER_FIELDS,
+    });
+    const topById = new Map(topDocs.map((u) => [u.id, u]));
 
-    const topUsers = (facet.topSenders || [])
+    const topUsers = topSenders
         .map((t) => {
-            const u = topById.get(String(t._id));
-            return u ? { ...u, messages: t.messages, online: online.has(String(u._id)) } : null;
+            const u = topById.get(t.senderId);
+            return u ? { ...mapUser(u), messages: t._count._all, online: online.has(u.id) } : null;
         })
         .filter(Boolean);
+
+    const curMessages = num(curMsg.messages);
 
     return {
         range: days,
@@ -225,20 +209,21 @@ export const getStats = async ({ range, tz } = {}) => {
             newUsers: curUsers,
             onlineNow: online.size,
             activeUsers: activeSet.size,
-            messages: curMsg.messages,
-            calls: curMsg.calls,
-            talkTime: curMsg.talkTime,
+            messages: curMessages,
+            calls: num(curMsg.calls),
+            talkTime: num(curMsg.talkTime),
             chats: chatsTotal,
             groups,
-            friendships: Math.round((friendships[0]?.total || 0) / 2),
+            // each friendship is stored once per direction
+            friendships: Math.round(friendshipRows / 2),
             pendingRequests,
             admins,
             banned,
-            messagesPerActiveUser: activeSet.size ? Math.round((curMsg.messages / activeSet.size) * 10) / 10 : 0,
+            messagesPerActiveUser: activeSet.size ? Math.round((curMessages / activeSet.size) * 10) / 10 : 0,
             trends: {
                 newUsers: pctChange(curUsers, prevUsers),
-                messages: pctChange(curMsg.messages, prevMsg.messages),
-                calls: pctChange(curMsg.calls, prevMsg.calls),
+                messages: pctChange(curMessages, num(prevMsg.messages)),
+                calls: pctChange(num(curMsg.calls), num(prevMsg.calls)),
                 activeUsers: pctChange(curMsg.senders.length, prevMsg.senders.length),
             },
         },
@@ -247,7 +232,7 @@ export const getStats = async ({ range, tz } = {}) => {
         calls,
         heatmap,
         topUsers,
-        recentSignups: recentSignups.map((u) => ({ ...u, online: online.has(String(u._id)) })),
+        recentSignups: recentSignups.map((u) => ({ ...mapUser(u), online: online.has(u.id) })),
     };
 };
 
@@ -256,10 +241,10 @@ export const getStats = async ({ range, tz } = {}) => {
 /* ------------------------------------------------------------------ */
 
 const SORTS = {
-    newest: { createdAt: -1 },
-    oldest: { createdAt: 1 },
-    name: { name: 1 },
-    active: { lastActiveAt: -1, createdAt: -1 },
+    newest: [{ createdAt: "desc" }],
+    oldest: [{ createdAt: "asc" }],
+    name: [{ name: "asc" }],
+    active: [{ lastActiveAt: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
 };
 
 export const listUsers = async ({ search = "", status = "all", sort = "newest", page = 1, limit = 20 } = {}) => {
@@ -269,45 +254,44 @@ export const listUsers = async ({ search = "", status = "all", sort = "newest", 
     const pageNum = Math.max(1, Math.min(10000, parseInt(page, 10) || 1));
     const perPage = Math.max(5, Math.min(50, parseInt(limit, 10) || 20));
 
-    const filter = {};
+    const where = {};
 
     const q = String(search || "").trim().slice(0, 50);
 
     if (q) {
-        const re = { $regex: escapeRegex(q), $options: "i" };
-        filter.$or = [{ name: re }, { username: re }, { email: re }];
+        where.OR = ["name", "username", "email"].map((f) => ({ [f]: { contains: q, mode: "insensitive" } }));
     }
 
-    if (status === "banned") filter.isBanned = true;
-    if (status === "admins") filter.role = "ADMIN";
-    if (status === "new") filter.createdAt = { $gte: new Date(Date.now() - 7 * DAY) };
-    if (status === "online") filter._id = { $in: [...online].filter((id) => mongoose.isValidObjectId(id)) };
+    if (status === "banned") where.isBanned = true;
+    if (status === "admins") where.role = "ADMIN";
+    if (status === "new") where.createdAt = { gte: new Date(Date.now() - 7 * DAY) };
+    if (status === "online") where.id = { in: [...online].filter((id) => isValidId(id)) };
 
     const [total, users] = await Promise.all([
-        User.countDocuments(filter),
-        User.find(filter)
-            .sort(SORTS[sort] || SORTS.newest)
-            .skip((pageNum - 1) * perPage)
-            .limit(perPage)
-            .select(`${ADMIN_USER_FIELDS} friends`)
-            .lean(),
+        prisma.user.count({ where }),
+        prisma.user.findMany({
+            where,
+            orderBy: SORTS[sort] || SORTS.newest,
+            skip: (pageNum - 1) * perPage,
+            take: perPage,
+            select: { ...ADMIN_USER_FIELDS, _count: { select: { friends: true } } },
+        }),
     ]);
 
-    const ids = users.map((u) => u._id);
+    const counts = await prisma.message.groupBy({
+        by: ["senderId"],
+        where: { senderId: { in: users.map((u) => u.id) }, isDeleted: false, type: { notIn: CALL_TYPES } },
+        _count: { _all: true },
+    });
 
-    const counts = await Message.aggregate([
-        { $match: { sender: { $in: ids }, isDeleted: false, type: { $nin: CALL_TYPES } } },
-        { $group: { _id: "$sender", count: { $sum: 1 } } },
-    ]);
-
-    const countById = new Map(counts.map((c) => [String(c._id), c.count]));
+    const countById = new Map(counts.map((c) => [c.senderId, c._count._all]));
 
     return {
-        users: users.map(({ friends, ...u }) => ({
-            ...u,
-            friendsCount: friends?.length || 0,
-            messagesSent: countById.get(String(u._id)) || 0,
-            online: online.has(String(u._id)),
+        users: users.map(({ _count, ...u }) => ({
+            ...mapUser(u),
+            friendsCount: _count.friends,
+            messagesSent: countById.get(u.id) || 0,
+            online: online.has(u.id),
         })),
         total,
         page: pageNum,
@@ -316,70 +300,77 @@ export const listUsers = async ({ search = "", status = "all", sort = "newest", 
     };
 };
 
+const mapAudit = (a) => ({
+    _id: a.id,
+    action: a.action,
+    note: a.note,
+    createdAt: a.createdAt,
+    admin: a.admin ? mapUser(a.admin) : a.adminId,
+    target: a.target ? mapUser(a.target) : a.targetId,
+});
+
 export const getUser = async (id) => {
 
-    assertObjectId(id);
+    assertId(id);
 
-    const user = await User.findById(id).select(`${ADMIN_USER_FIELDS} friends bio`).lean();
+    const user = await prisma.user.findUnique({
+        where: { id },
+        select: { ...ADMIN_USER_FIELDS, bio: true, _count: { select: { friends: true } } },
+    });
 
     if (!user) throw new ApiError(404, "User not found.");
 
     const since = new Date(Date.now() - 14 * DAY);
-    const userId = new mongoose.Types.ObjectId(String(id));
 
     const [msgStats, chats, groups, requestsSent, requestsReceived, daily, history] = await Promise.all([
-        Message.aggregate([
-            { $match: { sender: userId, isDeleted: false } },
-            {
-                $group: {
-                    _id: null,
-                    messages: { $sum: { $cond: [isText, 1, 0] } },
-                    calls: { $sum: { $cond: [isCall, 1, 0] } },
-                    talkTime: { $sum: { $cond: [isCall, { $ifNull: ["$call.duration", 0] }, 0] } },
-                    lastMessageAt: { $max: "$createdAt" },
-                },
-            },
-        ]),
-        Chat.countDocuments({ members: userId }),
-        Chat.countDocuments({ members: userId, isGroupChat: true }),
-        Request.countDocuments({ sender: userId, status: "PENDING" }),
-        Request.countDocuments({ receiver: userId, status: "PENDING" }),
-        Message.aggregate([
-            { $match: { sender: userId, createdAt: { $gte: since }, type: { $nin: CALL_TYPES } } },
-            { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } }, count: { $sum: 1 } } },
-        ]),
-        AuditLog.find({ target: userId })
-            .sort({ createdAt: -1 })
-            .limit(10)
-            .populate("admin", "name username")
-            .lean(),
+        prisma.$queryRaw`
+            SELECT COUNT(*) FILTER (WHERE NOT (${IS_CALL}))::int AS messages,
+                   COUNT(*) FILTER (WHERE ${IS_CALL})::int AS calls,
+                   COALESCE(SUM("callDuration") FILTER (WHERE ${IS_CALL}), 0)::int AS "talkTime",
+                   MAX("createdAt") AS "lastMessageAt"
+            FROM "Message" WHERE "senderId" = ${id}::uuid AND "isDeleted" = false`,
+        prisma.chatMember.count({ where: { userId: id } }),
+        prisma.chatMember.count({ where: { userId: id, chat: { isGroupChat: true } } }),
+        prisma.friendRequest.count({ where: { senderId: id, status: "PENDING" } }),
+        prisma.friendRequest.count({ where: { receiverId: id, status: "PENDING" } }),
+        prisma.$queryRaw`
+            SELECT to_char("createdAt", 'YYYY-MM-DD') AS day, COUNT(*)::int AS count
+            FROM "Message" WHERE "senderId" = ${id}::uuid AND "createdAt" >= ${utc(since)} AND NOT (${IS_CALL})
+            GROUP BY 1`,
+        prisma.auditLog.findMany({
+            where: { targetId: id },
+            orderBy: { createdAt: "desc" },
+            take: 10,
+            include: { admin: { select: { id: true, name: true, username: true } } },
+        }),
     ]);
 
-    const dailyMap = new Map(daily.map((d) => [d._id, d.count]));
+    const dailyMap = new Map(daily.map((d) => [d.day, num(d.count)]));
     const activity = [];
     for (let i = 13; i >= 0; i--) {
         const key = dayKey(new Date(Date.now() - i * DAY), "UTC");
         activity.push(dailyMap.get(key) || 0);
     }
 
-    const { friends, ...rest } = user;
+    const { _count, ...rest } = user;
+    const m = msgStats[0] || {};
 
     return {
-        ...rest,
+        ...mapUser(rest),
         online: getOnlineUserIds().has(String(id)),
-        friendsCount: friends?.length || 0,
+        friendsCount: _count.friends,
         stats: {
-            messagesSent: msgStats[0]?.messages || 0,
-            callsMade: msgStats[0]?.calls || 0,
-            talkTime: msgStats[0]?.talkTime || 0,
-            lastMessageAt: msgStats[0]?.lastMessageAt || null,
+            messagesSent: num(m.messages),
+            callsMade: num(m.calls),
+            talkTime: num(m.talkTime),
+            lastMessageAt: m.lastMessageAt || null,
             chats,
             groups,
             requestsSent,
             requestsReceived,
         },
         activity,
-        history,
+        history: history.map(mapAudit),
     };
 };
 
@@ -391,7 +382,7 @@ const cleanNote = (note) => (typeof note === "string" ? note.trim().slice(0, 300
 
 export const setBan = async (adminId, id, banned, note) => {
 
-    assertObjectId(id);
+    assertId(id);
 
     if (typeof banned !== "boolean") {
         throw new ApiError(400, "\"banned\" must be true or false.");
@@ -401,7 +392,7 @@ export const setBan = async (adminId, id, banned, note) => {
         throw new ApiError(400, "You can't ban yourself.");
     }
 
-    const target = await User.findById(id).select("role isBanned");
+    const target = await prisma.user.findUnique({ where: { id }, select: { role: true, isBanned: true } });
 
     if (!target) throw new ApiError(404, "User not found.");
 
@@ -410,21 +401,21 @@ export const setBan = async (adminId, id, banned, note) => {
     }
 
     if (target.isBanned === banned) {
-        return User.findById(id).select(ADMIN_USER_FIELDS).lean();
+        return mapUser(await prisma.user.findUnique({ where: { id }, select: ADMIN_USER_FIELDS }));
     }
 
-    const updated = await User.findByIdAndUpdate(
-        id,
-        { $set: { isBanned: banned, bannedAt: banned ? new Date() : null } },
-        { new: true }
-    ).select(ADMIN_USER_FIELDS).lean();
+    const updated = mapUser(await prisma.user.update({
+        where: { id },
+        data: { isBanned: banned, bannedAt: banned ? new Date() : null },
+        select: ADMIN_USER_FIELDS,
+    }));
 
-    await AuditLog.create({
-        admin: adminId,
+    await prisma.auditLog.create({ data: {
+        adminId: String(adminId),
         action: banned ? "BAN_USER" : "UNBAN_USER",
-        target: id,
+        targetId: id,
         note: cleanNote(note),
-    });
+    } });
 
     // Kick them out immediately (open tabs, calls)
     if (banned) disconnectUser(id);
@@ -434,7 +425,7 @@ export const setBan = async (adminId, id, banned, note) => {
 
 export const setRole = async (adminId, id, role, note) => {
 
-    assertObjectId(id);
+    assertId(id);
 
     if (!["USER", "ADMIN"].includes(role)) {
         throw new ApiError(400, "Role must be USER or ADMIN.");
@@ -444,7 +435,7 @@ export const setRole = async (adminId, id, role, note) => {
         throw new ApiError(400, "You can't change your own role. Ask another admin.");
     }
 
-    const target = await User.findById(id).select("role isBanned");
+    const target = await prisma.user.findUnique({ where: { id }, select: { role: true, isBanned: true } });
 
     if (!target) throw new ApiError(404, "User not found.");
 
@@ -453,19 +444,21 @@ export const setRole = async (adminId, id, role, note) => {
     }
 
     if (target.role === role) {
-        return User.findById(id).select(ADMIN_USER_FIELDS).lean();
+        return mapUser(await prisma.user.findUnique({ where: { id }, select: ADMIN_USER_FIELDS }));
     }
 
-    const updated = await User.findByIdAndUpdate(id, { $set: { role } }, { new: true })
-        .select(ADMIN_USER_FIELDS)
-        .lean();
+    const updated = mapUser(await prisma.user.update({
+        where: { id },
+        data: { role },
+        select: ADMIN_USER_FIELDS,
+    }));
 
-    await AuditLog.create({
-        admin: adminId,
+    await prisma.auditLog.create({ data: {
+        adminId: String(adminId),
         action: role === "ADMIN" ? "MAKE_ADMIN" : "REMOVE_ADMIN",
-        target: id,
+        targetId: id,
         note: cleanNote(note),
-    });
+    } });
 
     // Their app shows/hides the Admin tab right away
     emitToUsers([id], "account_updated", { role });
@@ -475,10 +468,11 @@ export const setRole = async (adminId, id, role, note) => {
 
 export const getAuditLog = async () => {
 
-    return AuditLog.find()
-        .sort({ createdAt: -1 })
-        .limit(50)
-        .populate("admin", "name username avatar")
-        .populate("target", "name username avatar")
-        .lean();
+    const logs = await prisma.auditLog.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        include: { admin: { select: USER_BRIEF }, target: { select: USER_BRIEF } },
+    });
+
+    return logs.map(mapAudit);
 };

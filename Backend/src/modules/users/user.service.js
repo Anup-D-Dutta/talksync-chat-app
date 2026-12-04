@@ -1,10 +1,8 @@
-import mongoose from "mongoose";
-import { User } from "./user.model.js";
-import { Chat } from "../chats/chat.model.js";
+import { prisma } from "../../config/db.js";
+import { isValidId } from "../../db/mappers.js";
 import * as repository from "./user.repository.js";
 import ApiError from "../../utils/ApiError.js";
 import { uploadAvatar } from "../../utils/uploadAvatar.js";
-import { Request } from "../requests/request.model.js";
 
 export const getProfile = async (userId) => {
 
@@ -27,30 +25,25 @@ export const searchUsers = async (keyword, currentUserId) => {
     // Limit search text length (prevents slow regex queries)
     keyword = String(keyword || "").slice(0, 50);
 
-    const [users, me, pending] = await Promise.all([
-        repository.searchUsers(keyword, currentUserId),
-        repository.findById(currentUserId),
-        Request.find({
-            status: "PENDING",
-            $or: [
-                { sender: currentUserId },
-                { receiver: currentUserId },
-            ],
-        }).lean(),
+    const me = String(currentUserId);
+
+    const [users, friends, pending] = await Promise.all([
+        repository.searchUsers(keyword, me),
+        repository.getFriendIds(me),
+        prisma.friendRequest.findMany({
+            where: { status: "PENDING", OR: [{ senderId: me }, { receiverId: me }] },
+            select: { id: true, senderId: true, receiverId: true },
+        }),
     ]);
 
-    const friendIds = new Set((me?.friends || []).map(String));
+    const friendIds = new Set(friends);
 
     const sentTo = new Set(
-        pending
-            .filter(r => r.sender.toString() === currentUserId.toString())
-            .map(r => r.receiver.toString())
+        pending.filter((r) => r.senderId === me).map((r) => r.receiverId)
     );
 
     const receivedFrom = new Map(
-        pending
-            .filter(r => r.receiver.toString() === currentUserId.toString())
-            .map(r => [r.sender.toString(), r._id])
+        pending.filter((r) => r.receiverId === me).map((r) => [r.senderId, r.id])
     );
 
     return users.map(user => {
@@ -74,32 +67,33 @@ const MAX_PINS = 5;
 /** Pin / unpin a chat for this user. Returns the new list of pinned chat ids. */
 export const togglePin = async (userId, chatId) => {
 
-    if (!mongoose.isValidObjectId(chatId)) {
+    if (!isValidId(chatId)) {
         throw new ApiError(400, "Invalid chat id.");
     }
 
-    const isMember = await Chat.exists({ _id: chatId, members: userId });
+    const me = String(userId);
+
+    const isMember = await prisma.chatMember.findUnique({
+        where: { chatId_userId: { chatId, userId: me } },
+        select: { chatId: true },
+    });
 
     if (!isMember) {
         throw new ApiError(404, "Chat not found.");
     }
 
-    const user = await User.findById(userId).select("pinnedChats");
+    const pinned = await repository.getPinnedChatIds(me);
 
-    const pinned = (user.pinnedChats || []).map(String);
-
-    if (pinned.includes(String(chatId))) {
-        user.pinnedChats = user.pinnedChats.filter((id) => String(id) !== String(chatId));
+    if (pinned.includes(chatId)) {
+        await prisma.pinnedChat.delete({ where: { userId_chatId: { userId: me, chatId } } });
     } else {
         if (pinned.length >= MAX_PINS) {
             throw new ApiError(400, `You can pin up to ${MAX_PINS} chats.`);
         }
-        user.pinnedChats.unshift(chatId);
+        await prisma.pinnedChat.create({ data: { userId: me, chatId } });
     }
 
-    await user.save();
-
-    return user.pinnedChats.map(String);
+    return repository.getPinnedChatIds(me);
 };
 
 export const updateProfile = async (userId, { name, bio } = {}) => {

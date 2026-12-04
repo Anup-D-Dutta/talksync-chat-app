@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import { isValidId } from "../../db/mappers.js";
 import * as repository from "./request.repository.js";
 import ApiError from "../../utils/ApiError.js";
 import * as chatService from "../chats/chat.service.js";
@@ -8,7 +8,7 @@ import { SOCKET_EVENTS } from "../../sockets/events.js";
 
 export const sendRequest = async (senderId, receiverId) => {
 
-    if (!receiverId || !mongoose.isValidObjectId(receiverId)) {
+    if (!receiverId || !isValidId(receiverId)) {
         throw new ApiError(400, "A valid receiverId is required.");
     }
 
@@ -65,7 +65,7 @@ export const sendRequest = async (senderId, receiverId) => {
 
 export const acceptRequest = async (userId, requestId) => {
 
-    if (!mongoose.isValidObjectId(requestId)) {
+    if (!isValidId(requestId)) {
         throw new ApiError(400, "Invalid request id.");
     }
 

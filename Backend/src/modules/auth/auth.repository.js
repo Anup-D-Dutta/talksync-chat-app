@@ -1,18 +1,12 @@
-import { User } from "../users/user.model.js";
+import { prisma } from "../../config/db.js";
 
-export const findByEmail = (email) => {
-    return User.findOne({ email });
-};
+// Includes the password hash: only used by login/register, never sent out
+export const findByEmail = (email) =>
+    prisma.user.findUnique({ where: { email: String(email).toLowerCase() } });
 
-export const findByUsername = (username) => {
-    // case-insensitive so "Admin" and "admin" can't both exist (impersonation)
-    return User.findOne({ username }).collation({ locale: "en", strength: 2 });
-};
+// Case-insensitive so "Admin" and "admin" can't both exist (impersonation)
+export const findByUsername = (username) =>
+    prisma.user.findFirst({ where: { username: { equals: String(username), mode: "insensitive" } } });
 
-export const createUser = (data) => {
-    return User.create(data);
-};
-
-export const findById = (id) => {
-    return User.findById(id);
-};
+export const createUser = (data) =>
+    prisma.user.create({ data: { ...data, email: String(data.email).toLowerCase() } });

@@ -1,176 +1,100 @@
-import { Chat } from "./chat.model.js";
-
-// SECURITY: other users' email, friend list and role must not be exposed
-const PUBLIC_USER_FIELDS = "name username avatar bio lastActiveAt";
+import { prisma } from "../../config/db.js";
+import { CHAT_INCLUDE, isValidId, mapChat } from "../../db/mappers.js";
 
 /**
- * Create a new chat
+ * Create a chat. data: { name?, isGroupChat, members: [userIds], admin? }
  */
-export const create = (data) => {
-    return Chat.create(data);
-};
-
-/**
- * Find chat by ID
- */
-export const findById = (chatId) => {
-    return Chat.findById(chatId)
-        .populate("members", PUBLIC_USER_FIELDS)
-        .populate("admin", PUBLIC_USER_FIELDS)
-        .populate({
-            path: "lastMessage",
-            populate: {
-                path: "sender",
-                select: "name username avatar",
+export const create = async ({ name, isGroupChat = false, members = [], admin }) => {
+    const chat = await prisma.chat.create({
+        data: {
+            name: name?.trim() || null,
+            isGroupChat,
+            adminId: admin ? String(admin) : null,
+            members: {
+                create: [...new Set(members.map(String))].map((userId) => ({ userId })),
             },
-        });
+        },
+        include: CHAT_INCLUDE,
+    });
+    return mapChat(chat);
 };
 
-/**
- * Find one-to-one chat
- */
-export const findPrivateChat = (user1, user2) => {
-    return Chat.findOne({
-        isGroupChat: false,
-        members: {
-            $all: [user1, user2],
+export const findById = async (chatId) => {
+    if (!isValidId(String(chatId))) return null;
+    return mapChat(await prisma.chat.findUnique({ where: { id: String(chatId) }, include: CHAT_INCLUDE }));
+};
+
+/** One-to-one chat between two users */
+export const findPrivateChat = async (user1, user2) => {
+    const chat = await prisma.chat.findFirst({
+        where: {
+            isGroupChat: false,
+            AND: [
+                { members: { some: { userId: String(user1) } } },
+                { members: { some: { userId: String(user2) } } },
+            ],
         },
+        select: { id: true },
+    });
+    return chat ? { _id: chat.id } : null;
+};
+
+export const findGroupChat = async (chatId) => {
+    if (!isValidId(String(chatId))) return null;
+    return mapChat(await prisma.chat.findFirst({
+        where: { id: String(chatId), isGroupChat: true },
+        include: CHAT_INCLUDE,
+    }));
+};
+
+/** All chats of a user, most recently active first */
+export const findUserChats = async (userId) => {
+    const chats = await prisma.chat.findMany({
+        where: { members: { some: { userId: String(userId) } } },
+        include: CHAT_INCLUDE,
+        orderBy: { updatedAt: "desc" },
+    });
+    return chats.map(mapChat);
+};
+
+export const updateById = async (chatId, data) => {
+    await prisma.chat.update({ where: { id: String(chatId) }, data });
+    return findById(chatId);
+};
+
+export const deleteById = async (chatId) => {
+    // Messages, members and pins are removed automatically (ON DELETE CASCADE)
+    await prisma.chat.deleteMany({ where: { id: String(chatId) } });
+};
+
+export const addMembers = async (chatId, members) => {
+    await prisma.chatMember.createMany({
+        data: members.map((userId) => ({ chatId: String(chatId), userId: String(userId) })),
+        skipDuplicates: true,
+    });
+    return findById(chatId);
+};
+
+export const removeMember = async (chatId, memberId) => {
+    await prisma.chatMember.deleteMany({ where: { chatId: String(chatId), userId: String(memberId) } });
+    return findById(chatId);
+};
+
+export const leaveGroup = removeMember;
+
+export const renameGroup = (chatId, name) => updateById(chatId, { name });
+
+/** Also bumps updatedAt so the chat moves to the top of the list */
+export const updateLastMessage = async (chatId, messageId) => {
+    await prisma.chat.update({
+        where: { id: String(chatId) },
+        data: { lastMessageId: messageId ? String(messageId) : null },
     });
 };
 
-/**
- * Find group chat
- */
-export const findGroupChat = (chatId) => {
-    return Chat.findOne({
-        _id: chatId,
-        isGroupChat: true,
-    })
-        .populate("members", PUBLIC_USER_FIELDS)
-        .populate("admin", PUBLIC_USER_FIELDS);
-};
-
-/**
- * Get all chats of a user
- */
-export const findUserChats = (userId) => {
-    return Chat.find({
-        members: userId,
-    })
-        .populate("members", PUBLIC_USER_FIELDS)
-        .populate("admin", PUBLIC_USER_FIELDS)
-        .populate({
-            path: "lastMessage",
-            populate: {
-                path: "sender",
-                select: "name username avatar",
-            },
-        })
-        .sort({
-            updatedAt: -1,
-        });
-};
-
-/**
- * Update chat
- */
-export const updateById = (chatId, data) => {
-    return Chat.findByIdAndUpdate(
-        chatId,
-        data,
-        {
-            new: true,
-            runValidators: true,
-        }
-    );
-};
-
-/**
- * Delete chat
- */
-export const deleteById = (chatId) => {
-    return Chat.findByIdAndDelete(chatId);
-};
-
-/**
- * Add members
- */
-export const addMembers = (chatId, members) => {
-    return Chat.findByIdAndUpdate(
-        chatId,
-        {
-            $addToSet: {
-                members: {
-                    $each: members,
-                },
-            },
-        },
-        {
-            new: true,
-        }
-    );
-};
-
-/**
- * Remove member
- */
-export const removeMember = (chatId, memberId) => {
-    return Chat.findByIdAndUpdate(
-        chatId,
-        {
-            $pull: {
-                members: memberId,
-            },
-        },
-        {
-            new: true,
-        }
-    );
-};
-
-/**
- * Leave group
- */
-export const leaveGroup = (chatId, userId) => {
-    return Chat.findByIdAndUpdate(
-        chatId,
-        {
-            $pull: {
-                members: userId,
-            },
-        },
-        {
-            new: true,
-        }
-    );
-};
-
-/**
- * Rename group
- */
-export const renameGroup = (chatId, name) => {
-    return Chat.findByIdAndUpdate(
-        chatId,
-        {
-            name,
-        },
-        {
-            new: true,
-        }
-    );
-};
-
-/**
- * Update last message
- */
-export const updateLastMessage = (chatId, messageId) => {
-    return Chat.findByIdAndUpdate(
-        chatId,
-        {
-            lastMessage: messageId,
-        },
-        {
-            new: true,
-        }
-    );
-};
+export const isMember = async (chatId, userId) =>
+    isValidId(String(chatId)) &&
+    !!(await prisma.chatMember.findUnique({
+        where: { chatId_userId: { chatId: String(chatId), userId: String(userId) } },
+        select: { chatId: true },
+    }));

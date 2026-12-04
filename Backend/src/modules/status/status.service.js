@@ -1,33 +1,27 @@
-import mongoose from "mongoose";
-
 import ApiError from "../../utils/ApiError.js";
-import { Status, STATUS_BACKGROUNDS, STATUS_FONTS } from "./status.model.js";
-import { User } from "../users/user.model.js";
+import { prisma } from "../../config/db.js";
+import { STATUS_BACKGROUNDS, STATUS_FONTS, STATUS_LIFETIME_MS } from "./status.model.js";
+import * as userRepository from "../users/user.repository.js";
+import { USER_BRIEF, isValidId, mapUser } from "../../db/mappers.js";
 import { storeMedia } from "../../utils/mediaStorage.js";
 import { emitToUsers } from "../../config/socket.js";
 import { SOCKET_EVENTS } from "../../sockets/events.js";
 
 const MAX_ACTIVE_STATUSES = 30;
-const PUBLIC_USER_FIELDS = "name username avatar";
 
 const assertId = (id) => {
-    if (!mongoose.isValidObjectId(id)) throw new ApiError(400, "Invalid status id.");
+    if (!isValidId(id)) throw new ApiError(400, "Invalid status id.");
 };
 
-const notExpired = () => ({ expiresAt: { $gt: new Date() } });
+const notExpired = () => ({ expiresAt: { gt: new Date() } });
 
-const friendIdsOf = async (userId) => {
-    const me = await User.findById(userId).select("friends").lean();
-    return (me?.friends || []).map(String);
-};
-
-/** Shape sent to the client (viewer list only for the owner) */
+/** Shape sent to the client (view count only for the owner) */
 const toClient = (status, viewerId) => {
 
-    const own = String(status.user?._id ?? status.user) === String(viewerId);
+    const own = status.userId === String(viewerId);
 
     return {
-        _id: status._id,
+        _id: status.id,
         type: status.type,
         text: status.text,
         background: status.background,
@@ -36,19 +30,32 @@ const toClient = (status, viewerId) => {
         caption: status.caption,
         createdAt: status.createdAt,
         expiresAt: status.expiresAt,
-        viewed: own || status.viewers?.some((v) => String(v.user) === String(viewerId)),
-        ...(own ? { viewCount: status.viewers?.length || 0 } : {}),
+        viewed: own || (status.views || []).some((v) => v.userId === String(viewerId)),
+        ...(own ? { viewCount: status._count?.views ?? (status.views || []).length } : {}),
     };
 };
 
-const countActive = (userId) => Status.countDocuments({ user: userId, ...notExpired() });
+const countActive = (userId) =>
+    prisma.status.count({ where: { userId: String(userId), ...notExpired() } });
 
 const announce = async (userId, status) => {
-    const friends = await friendIdsOf(userId);
-    const author = await User.findById(userId).select(PUBLIC_USER_FIELDS).lean();
-    emitToUsers(friends, SOCKET_EVENTS.STATUS_NEW, { user: author, statusId: status._id });
-    emitToUsers([userId], SOCKET_EVENTS.STATUS_NEW, { user: author, statusId: status._id, own: true });
+    const [friends, author] = await Promise.all([
+        userRepository.getFriendIds(userId),
+        prisma.user.findUnique({ where: { id: String(userId) }, select: USER_BRIEF }),
+    ]);
+    const user = mapUser(author);
+    emitToUsers(friends, SOCKET_EVENTS.STATUS_NEW, { user, statusId: status.id });
+    emitToUsers([userId], SOCKET_EVENTS.STATUS_NEW, { user, statusId: status.id, own: true });
 };
+
+const create = (userId, data) =>
+    prisma.status.create({
+        data: {
+            userId: String(userId),
+            expiresAt: new Date(Date.now() + STATUS_LIFETIME_MS),
+            ...data,
+        },
+    });
 
 /* ------------------------------------------------------------------ */
 
@@ -68,8 +75,7 @@ export const createTextStatus = async (userId, { text, background, font } = {}) 
 
     const bg = Number.isInteger(Number(background)) ? Number(background) : 0;
 
-    const status = await Status.create({
-        user: userId,
+    const status = await create(userId, {
         type: "text",
         text: text.trim(),
         background: Math.min(Math.max(bg, 0), STATUS_BACKGROUNDS.length - 1),
@@ -102,10 +108,9 @@ export const createImageStatus = async (userId, file, { caption } = {}) => {
         cloudinaryOptions: { transformation: [{ width: 1440, height: 1440, crop: "limit" }] },
     });
 
-    const status = await Status.create({
-        user: userId,
+    const status = await create(userId, {
         type: "image",
-        media: { url: stored.url, public_id: stored.public_id, width: stored.width, height: stored.height },
+        media: { url: stored.url, public_id: stored.public_id, width: stored.width ?? null, height: stored.height ?? null },
         caption: typeof caption === "string" ? caption.trim() : "",
     });
 
@@ -120,25 +125,28 @@ export const createImageStatus = async (userId, file, { caption } = {}) => {
  */
 export const getFeed = async (userId) => {
 
-    const friends = await friendIdsOf(userId);
-    const ids = [String(userId), ...friends].map((id) => new mongoose.Types.ObjectId(id));
+    const me = String(userId);
+    const friends = await userRepository.getFriendIds(me);
 
-    const statuses = await Status.find({ user: { $in: ids }, ...notExpired() })
-        .sort({ createdAt: 1 })
-        .populate("user", PUBLIC_USER_FIELDS)
-        .lean();
+    const statuses = await prisma.status.findMany({
+        where: { userId: { in: [me, ...friends] }, ...notExpired() },
+        orderBy: { createdAt: "asc" },
+        include: {
+            user: { select: USER_BRIEF },
+            views: { where: { userId: me }, select: { userId: true } },
+            _count: { select: { views: true } },
+        },
+    });
 
     const groups = new Map();
 
     for (const s of statuses) {
-        if (!s.user) continue;
-        const key = String(s.user._id);
-        if (!groups.has(key)) groups.set(key, { user: s.user, statuses: [] });
-        groups.get(key).statuses.push(toClient(s, userId));
+        if (!groups.has(s.userId)) groups.set(s.userId, { user: mapUser(s.user), statuses: [] });
+        groups.get(s.userId).statuses.push(toClient(s, me));
     }
 
-    const mine = groups.get(String(userId)) || { user: null, statuses: [] };
-    groups.delete(String(userId));
+    const mine = groups.get(me) || { statuses: [] };
+    groups.delete(me);
 
     const others = [...groups.values()].map((g) => ({
         ...g,
@@ -155,38 +163,34 @@ export const getFeed = async (userId) => {
     };
 };
 
-/** Mark a friend's status as seen (only friends can see / view it) */
+/** Mark a friend's status as seen (only friends can view it) */
 export const markViewed = async (userId, statusId) => {
 
     assertId(statusId);
 
-    const status = await Status.findOne({ _id: statusId, ...notExpired() }).select("user viewers");
+    const me = String(userId);
+
+    const status = await prisma.status.findFirst({
+        where: { id: statusId, ...notExpired() },
+        select: { id: true, userId: true },
+    });
 
     if (!status) throw new ApiError(404, "This status is no longer available.");
 
-    const ownerId = String(status.user);
+    if (status.userId === me) return { viewed: true };
 
-    if (ownerId === String(userId)) return { viewed: true };
-
-    const friends = await friendIdsOf(userId);
-
-    if (!friends.includes(ownerId)) {
+    if (!(await userRepository.areFriends(me, status.userId))) {
         throw new ApiError(403, "You can only view your friends' statuses.");
     }
 
-    const already = status.viewers.some((v) => String(v.user) === String(userId));
+    const { count } = await prisma.statusView.createMany({
+        data: [{ statusId, userId: me }],
+        skipDuplicates: true,
+    });
 
-    if (!already) {
-
-        await Status.updateOne(
-            { _id: statusId, "viewers.user": { $ne: userId } },
-            { $push: { viewers: { user: userId, viewedAt: new Date() } } }
-        );
-
-        emitToUsers([ownerId], SOCKET_EVENTS.STATUS_VIEWED, {
-            statusId,
-            viewCount: status.viewers.length + 1,
-        });
+    if (count > 0) {
+        const viewCount = await prisma.statusView.count({ where: { statusId } });
+        emitToUsers([status.userId], SOCKET_EVENTS.STATUS_VIEWED, { statusId, viewCount });
     }
 
     return { viewed: true };
@@ -197,28 +201,37 @@ export const getViewers = async (userId, statusId) => {
 
     assertId(statusId);
 
-    const status = await Status.findOne({ _id: statusId, user: userId })
-        .select("viewers")
-        .populate("viewers.user", PUBLIC_USER_FIELDS)
-        .lean();
+    const status = await prisma.status.findFirst({
+        where: { id: statusId, userId: String(userId) },
+        select: {
+            views: {
+                orderBy: { viewedAt: "desc" },
+                select: { viewedAt: true, user: { select: USER_BRIEF } },
+            },
+        },
+    });
 
     if (!status) throw new ApiError(404, "Status not found.");
 
-    return (status.viewers || [])
-        .filter((v) => v.user)
-        .sort((a, b) => new Date(b.viewedAt) - new Date(a.viewedAt));
+    return status.views.map((v) => ({ user: mapUser(v.user), viewedAt: v.viewedAt }));
 };
 
 export const deleteStatus = async (userId, statusId) => {
 
     assertId(statusId);
 
-    const status = await Status.findOneAndDelete({ _id: statusId, user: userId });
+    const { count } = await prisma.status.deleteMany({ where: { id: statusId, userId: String(userId) } });
 
-    if (!status) throw new ApiError(404, "Status not found.");
+    if (!count) throw new ApiError(404, "Status not found.");
 
-    const friends = await friendIdsOf(userId);
-    emitToUsers([...friends, String(userId)], SOCKET_EVENTS.STATUS_DELETED, { statusId, userId });
+    const friends = await userRepository.getFriendIds(userId);
+    emitToUsers([...friends, String(userId)], SOCKET_EVENTS.STATUS_DELETED, { statusId, userId: String(userId) });
 
     return { deleted: true };
+};
+
+/** Remove expired statuses (PostgreSQL has no automatic expiry like MongoDB) */
+export const deleteExpiredStatuses = async () => {
+    const { count } = await prisma.status.deleteMany({ where: { expiresAt: { lte: new Date() } } });
+    return count;
 };

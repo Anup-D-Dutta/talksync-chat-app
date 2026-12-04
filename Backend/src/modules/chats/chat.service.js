@@ -1,8 +1,8 @@
-import mongoose from "mongoose";
 import * as repository from "./chat.repository.js";
+import * as userRepository from "../users/user.repository.js";
 import ApiError from "../../utils/ApiError.js";
-import { Message } from "../messages/message.model.js";
-import { User } from "../users/user.model.js";
+import { prisma } from "../../config/db.js";
+import { isValidId } from "../../db/mappers.js";
 import { emitToUsers } from "../../config/socket.js";
 import { SOCKET_EVENTS } from "../../sockets/events.js";
 
@@ -16,7 +16,7 @@ const isMember = (chat, userId) =>
  */
 export const createPrivateChat = async (userId, receiverId) => {
 
-    if (!receiverId || !mongoose.isValidObjectId(receiverId)) {
+    if (!receiverId || !isValidId(receiverId)) {
         throw new ApiError(400, "A valid receiverId is required.");
     }
 
@@ -31,7 +31,7 @@ export const createPrivateChat = async (userId, receiverId) => {
     }
 
     // SECURITY: only friends can start a chat (stops spam from strangers)
-    const areFriends = await User.exists({ _id: userId, friends: receiverId });
+    const areFriends = await userRepository.areFriends(userId, receiverId);
 
     if (!areFriends) {
         throw new ApiError(403, "You can only chat with your friends. Send a friend request first.");
@@ -65,13 +65,12 @@ export const createGroupChat = async (
         throw new ApiError(400, "Group name is too long (max 50 characters).");
     }
 
-    if (members.length > 100 || !members.every((m) => mongoose.isValidObjectId(m))) {
+    if (members.length > 100 || !members.every((m) => isValidId(m))) {
         throw new ApiError(400, "Invalid members.");
     }
 
     // SECURITY: you can only add your friends to a group
-    const me = await User.findById(userId).select("friends");
-    const friendIds = new Set((me?.friends || []).map(String));
+    const friendIds = new Set(await userRepository.getFriendIds(userId));
 
     if (!members.every((m) => String(m) === userId.toString() || friendIds.has(String(m)))) {
         throw new ApiError(403, "You can only add your friends to a group.");
@@ -108,24 +107,25 @@ export const getMyChats = async (userId) => {
 
     if (!chats.length) return [];
 
+    const me = String(userId);
+
     // Unread messages per chat (messages not sent by me and not read by me)
-    const counts = await Message.aggregate([
-        {
-            $match: {
-                chat: { $in: chats.map(c => c._id) },
-                isDeleted: false,
-                sender: { $ne: new mongoose.Types.ObjectId(userId.toString()) },
-                readBy: { $ne: new mongoose.Types.ObjectId(userId.toString()) },
-            },
+    const counts = await prisma.message.groupBy({
+        by: ["chatId"],
+        where: {
+            chatId: { in: chats.map((c) => c._id) },
+            isDeleted: false,
+            senderId: { not: me },
+            reads: { none: { userId: me } },
         },
-        { $group: { _id: "$chat", count: { $sum: 1 } } },
-    ]);
+        _count: { _all: true },
+    });
 
-    const unread = new Map(counts.map(c => [c._id.toString(), c.count]));
+    const unread = new Map(counts.map((c) => [c.chatId, c._count._all]));
 
-    return chats.map(chat => ({
-        ...chat.toObject(),
-        unreadCount: unread.get(chat._id.toString()) || 0,
+    return chats.map((chat) => ({
+        ...chat,
+        unreadCount: unread.get(chat._id) || 0,
     }));
 
 };
@@ -169,7 +169,7 @@ export const deleteChat = async (userId, chatId) => {
         throw new ApiError(403, "Only the group admin can delete the group.");
     }
 
-    await Message.deleteMany({ chat: chatId });
+    // Deleting the chat also deletes its messages (ON DELETE CASCADE)
     await repository.deleteById(chatId);
 
     emitToUsers(chat.members, SOCKET_EVENTS.CHAT_DELETED, { chatId });
@@ -228,12 +228,11 @@ export const addMembers = async (
         );
     }
 
-    if (!Array.isArray(members) || members.length > 100 || !members.every((m) => mongoose.isValidObjectId(m))) {
+    if (!Array.isArray(members) || members.length > 100 || !members.every((m) => isValidId(m))) {
         throw new ApiError(400, "Invalid members.");
     }
 
-    const me = await User.findById(userId).select("friends");
-    const friendIds = new Set((me?.friends || []).map(String));
+    const friendIds = new Set(await userRepository.getFriendIds(userId));
 
     if (!members.every((m) => friendIds.has(String(m)))) {
         throw new ApiError(403, "You can only add your friends to a group.");

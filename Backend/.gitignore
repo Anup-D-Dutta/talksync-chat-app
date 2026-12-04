@@ -5,3 +5,6 @@ uploads
 !.env.example
 src/uploads
 *.log
+
+# Prisma generated client (rebuilt by `npm install` / `npx prisma generate`)
+src/generated

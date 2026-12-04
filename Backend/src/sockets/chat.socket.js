@@ -1,9 +1,9 @@
 import crypto from "crypto";
-import mongoose from "mongoose";
 import { SOCKET_EVENTS as E } from "./events.js";
 import { verifyToken } from "../utils/jwt.js";
-import { Chat } from "../modules/chats/chat.model.js";
-import { User } from "../modules/users/user.model.js";
+import { prisma } from "../config/db.js";
+import { USER_BRIEF, isValidId, mapUser } from "../db/mappers.js";
+import { isMember as isChatMember } from "../modules/chats/chat.repository.js";
 import { saveCallMessage } from "../modules/messages/message.service.js";
 
 // How long an unanswered call rings before it becomes "missed"
@@ -94,7 +94,7 @@ const otherPartyTarget = (call, userId) => {
 };
 
 const touchLastActive = (userId) => {
-    User.updateOne({ _id: userId }, { $set: { lastActiveAt: new Date() } }).catch(() => { });
+    prisma.user.updateMany({ where: { id: String(userId) }, data: { lastActiveAt: new Date() } }).catch(() => { });
 };
 
 let ioRef = null;
@@ -143,9 +143,9 @@ export const registerChatEvents = (io) => {
             socket.userId = decoded.userId.toString();
 
             // Banned or deleted users can't connect
-            User.findById(socket.userId)
-                .select("isBanned")
-                .lean()
+            (isValidId(socket.userId)
+                ? prisma.user.findUnique({ where: { id: socket.userId }, select: { isBanned: true } })
+                : Promise.resolve(null))
                 .then((u) => {
                     if (!u || u.isBanned) return next(new Error("Unauthorized"));
                     next();
@@ -205,9 +205,9 @@ export const registerChatEvents = (io) => {
 
             try {
 
-                if (!chatId || !mongoose.isValidObjectId(String(chatId))) return;
+                if (!chatId || !isValidId(String(chatId))) return;
 
-                const isMember = await Chat.exists({ _id: String(chatId), members: userId });
+                const isMember = await isChatMember(String(chatId), userId);
 
                 if (isMember) socket.join(String(chatId));
 
@@ -249,18 +249,24 @@ export const registerChatEvents = (io) => {
                 const type = payload.type === "audio" ? "audio" : "video";
 
                 if (
-                    !mongoose.isValidObjectId(receiverId) ||
-                    !mongoose.isValidObjectId(chatId) ||
+                    !isValidId(receiverId) ||
+                    !isValidId(chatId) ||
                     receiverId === userId
                 ) {
                     return reply({ ok: false, reason: "invalid", message: "Invalid call." });
                 }
 
-                const chat = await Chat.findOne({
-                    _id: chatId,
-                    isGroupChat: false,
-                    members: { $all: [userId, receiverId] },
-                }).select("_id");
+                const chat = await prisma.chat.findFirst({
+                    where: {
+                        id: chatId,
+                        isGroupChat: false,
+                        AND: [
+                            { members: { some: { userId } } },
+                            { members: { some: { userId: receiverId } } },
+                        ],
+                    },
+                    select: { id: true },
+                });
 
                 if (!chat) {
                     return reply({ ok: false, reason: "invalid", message: "You can only call your contacts." });
@@ -291,7 +297,7 @@ export const registerChatEvents = (io) => {
                     return reply({ ok: false, reason: "busy", message: "User is on another call." });
                 }
 
-                const caller = await User.findById(userId).select("name username avatar");
+                const caller = mapUser(await prisma.user.findUnique({ where: { id: userId }, select: USER_BRIEF }));
 
                 const call = {
                     ...baseCall,

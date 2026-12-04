@@ -4,6 +4,7 @@ import * as repository from "./auth.repository.js";
 
 import ApiError from "../../utils/ApiError.js";
 import { generateToken } from "../../utils/jwt.js";
+import * as userRepository from "../users/user.repository.js";
 
 // Real bcrypt hash of a random value, generated once at startup
 const DUMMY_HASH = bcrypt.hashSync(Math.random().toString(36), 12);
@@ -36,10 +37,10 @@ export const register = async (body) => {
         password: hashedPassword,
     });
 
-    const token = generateToken(user._id);
+    const token = generateToken(user.id);
 
     return {
-        user,
+        user: await userRepository.findById(user.id), // no password
         token,
     };
 };
@@ -64,10 +65,10 @@ export const login = async ({ email, password }) => {
     if (user.isBanned)
         throw new ApiError(403, "Your account has been suspended. Contact support.", "ACCOUNT_SUSPENDED");
 
-    const token = generateToken(user._id);
+    const token = generateToken(user.id);
 
     return {
-        user,
+        user: await userRepository.findById(user.id), // no password
         token,
     };
 };

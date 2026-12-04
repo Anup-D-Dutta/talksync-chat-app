@@ -7,6 +7,11 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { CallProvider } from "./context/CallContext";
 import { SettingsProvider } from "./context/SettingsContext";
 import "./index.css";
+import InstallBanner from "./pwa/InstallBanner";
+import { registerServiceWorker } from "./pwa/install";
+
+// Makes TalkSync installable on phones (Add to Home Screen)
+registerServiceWorker();
 
 ReactDOM.createRoot(
     document.getElementById("root")
@@ -21,6 +26,8 @@ ReactDOM.createRoot(
             <CallProvider>
 
                 <AppRoutes />
+
+                <InstallBanner />
 
                 <Toaster
                     position="top-center"

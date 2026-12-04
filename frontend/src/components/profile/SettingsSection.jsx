@@ -1,4 +1,4 @@
-import { Bell, Check, Keyboard, Moon, Palette, Sun, Volume2 } from "lucide-react";
+import { Bell, Check, Download, Keyboard, Moon, Palette, Smartphone, Sun, Volume2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 import useTheme from "../../hooks/useTheme";
@@ -8,6 +8,7 @@ import {
     playMessageSound,
     requestNotificationPermission,
 } from "../../utils/notify";
+import { promptInstall, useInstallState } from "../../pwa/install";
 
 const Toggle = ({ checked, onChange, label }) => (
     <button
@@ -34,6 +35,40 @@ const Row = ({ icon: Icon, title, hint, children }) => (
         {children}
     </div>
 );
+
+/** "Install TalkSync" — home-screen app on phones, desktop app on computers */
+const InstallRow = () => {
+
+    const { installed, canPrompt, ios } = useInstallState();
+
+    let hint = "Open TalkSync in Chrome or Edge to install it";
+    if (installed) hint = "You're using the installed app";
+    else if (canPrompt) hint = "Add TalkSync to your home screen or desktop";
+    else if (ios) hint = "In Safari: tap Share, then Add to Home Screen";
+
+    return (
+        <div>
+            <h3 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">App</h3>
+            <div className="overflow-hidden rounded-2xl bg-zinc-50 dark:bg-zinc-800/60">
+                <Row icon={Smartphone} title={installed ? "Installed" : "Install app"} hint={hint}>
+                    {installed ? (
+                        <Check size={18} className="text-emerald-500" aria-label="Installed" />
+                    ) : canPrompt ? (
+                        <button
+                            type="button"
+                            onClick={async () => {
+                                if ((await promptInstall()) === "accepted") toast.success("TalkSync installed");
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                        >
+                            <Download size={15} /> Install
+                        </button>
+                    ) : null}
+                </Row>
+            </div>
+        </div>
+    );
+};
 
 const WALLPAPER_PREVIEW = {
     dots: "wallpaper-dots",
@@ -141,6 +176,9 @@ const SettingsSection = () => {
                     </Row>
                 </div>
             </div>
+
+            {/* App */}
+            <InstallRow />
 
             {/* Chat */}
             <div>

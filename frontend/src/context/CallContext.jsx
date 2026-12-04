@@ -11,6 +11,7 @@ import toast from "react-hot-toast";
 import socket from "../socket/socket";
 import { SOCKET_EVENTS } from "../socket/events";
 import useAuth from "../hooks/useAuth";
+import { showDesktopNotification } from "../utils/notify";
 
 const CallContext = createContext(null);
 
@@ -622,10 +623,8 @@ export function CallProvider({ children }) {
 
             playTone("incoming");
 
-            if (document.hidden && "Notification" in window && Notification.permission === "granted") {
-                try {
-                    new Notification(`Incoming ${type} call`, { body: caller?.name || "" });
-                } catch { /* ignore */ }
+            if (document.hidden) {
+                showDesktopNotification({ title: `Incoming ${type} call`, body: caller?.name || "", silent: false });
             }
         };
 

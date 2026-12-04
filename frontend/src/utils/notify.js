@@ -35,15 +35,27 @@ export const requestNotificationPermission = async () => {
     return Notification.requestPermission();
 };
 
-export const showDesktopNotification = ({ title, body, icon, onClick }) => {
+// Phones (and the installed app) only allow notifications through the service worker
+const showViaServiceWorker = (title, options) =>
+    navigator.serviceWorker?.getRegistration?.()
+        .then((reg) => reg?.showNotification(title, options))
+        .catch(() => { });
+
+export const showDesktopNotification = ({ title, body, icon, onClick, silent = true }) => {
     if (!notificationsSupported() || Notification.permission !== "granted") return;
+
+    const options = { body, icon: icon || "/icons/icon-192.png", badge: "/icons/icon-48.png", tag: title, silent };
+
     try {
-        const n = new Notification(title, { body, icon: icon || undefined, tag: title, silent: true });
+        const n = new Notification(title, options);
         n.onclick = () => {
             window.focus();
             onClick?.();
             n.close();
         };
         setTimeout(() => n.close(), 6000);
-    } catch { /* some mobile browsers only allow SW notifications */ }
+    } catch {
+        // Android Chrome: "Illegal constructor" → use the service worker instead
+        showViaServiceWorker(title, options);
+    }
 };
